@@ -185,8 +185,18 @@ html.lsDecide{background:#F1F6F4}
   .filtros-pc > div{flex:1; min-width:150px;}
   .fila-botones-consulta{display:flex; gap:10px; align-items:stretch;}
   .fila-botones-consulta .btn-consultar{flex:1;}
-  .btn-vent{margin-top:14px; padding:12px 16px; background:#fff; color:var(--petroleo); border:1.5px solid var(--petroleo); border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap;}
-  .btn-vent:hover{background:var(--petroleo); color:#fff;}
+  .tarjeta-dash{width:100%; margin-bottom:16px; padding:18px 22px; border:none; border-radius:12px; cursor:pointer; text-align:left;
+    align-items:center; gap:16px; color:#fff; background:linear-gradient(120deg,#0E3B36 0%,#0F5A4E 55%,#10B981 140%);
+    box-shadow:0 4px 14px rgba(14,59,54,.22); transition:transform .15s, box-shadow .15s;}
+  .tarjeta-dash:hover{transform:translateY(-2px); box-shadow:0 8px 22px rgba(14,59,54,.3);}
+  .tarjeta-dash .td-icono{flex:none; width:52px; height:52px; border-radius:12px; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; font-size:26px;}
+  .tarjeta-dash .td-texto{flex:1; display:flex; flex-direction:column; gap:3px;}
+  .tarjeta-dash .td-texto b{font-size:18px; font-weight:700; letter-spacing:.2px;}
+  .tarjeta-dash .td-texto small{font-size:12.5px; opacity:.85;}
+  .tarjeta-dash .td-ir{flex:none; padding:9px 18px; border-radius:22px; background:#fff; color:#0E3B36; font-weight:700; font-size:14px;}
+  html[data-tema="oscuro"] .tarjeta-dash{background:linear-gradient(120deg,#0F2E29 0%,#0F5A4E 60%,#0F7A5A 140%); color:#E3ECE9;}
+  html[data-tema="oscuro"] .tarjeta-dash .td-ir{background:#E3ECE9; color:#0A1C19;}
+  @media print{ .tarjeta-dash{display:none !important;} }
   .chips-estado{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;}
   .chip-est{padding:6px 12px; border:1.5px solid var(--borde); border-radius:18px; background:#fff; font-size:12.5px; font-weight:700; color:var(--gris); cursor:pointer; user-select:none;}
   .chip-est b{margin-left:4px; color:var(--petroleo);}
@@ -199,8 +209,6 @@ html.lsDecide{background:#F1F6F4}
   .vent-cerrar{padding:7px 14px; background:#fff; color:var(--petroleo); border:none; border-radius:7px; font-size:13px; font-weight:700; cursor:pointer;}
   .vent-caja iframe{flex:1; width:100%; border:0; background:var(--fondo);}
   @media print{ .vent-fondo{display:none !important;} }
-  html[data-tema="oscuro"] .btn-vent{background:#112A25; color:#E3ECE9; border-color:#34C08F;}
-  html[data-tema="oscuro"] .btn-vent:hover{background:#0F7A5A; color:#fff;}
   html[data-tema="oscuro"] .vent-caja, html[data-tema="oscuro"] .vent-caja iframe{background:#0A1C19;}
   /* PC (1000 px o más): formulario a la izquierda; solicitudes en tarjetas, con filtros, a la derecha. En celular queda en una columna, como antes. */
   @media (min-width:1000px){
@@ -425,6 +433,11 @@ html.lsDecide{background:#F1F6F4}
  </div>
 
  <div class="col-lista">
+  <button type="button" class="tarjeta-dash solo-pc" id="btnDashboard">
+    <span class="td-icono">📈</span>
+    <span class="td-texto"><b>Dashboard de movilidades</b><small>Estados · Zonas · Choferes · Kilometraje</small></span>
+    <span class="td-ir">Abrir ›</span>
+  </button>
   <div class="tarjeta tarjeta-consulta">
     <h3>Consultar estado de mis solicitudes</h3>
     <div class="sub">Elige tu área y, si quieres, un rango de fechas.</div>
@@ -448,7 +461,6 @@ html.lsDecide{background:#F1F6F4}
     </div>
     <div class="fila-botones-consulta">
       <button class="btn-consultar" id="btnConsultar">Ver estado</button>
-      <button type="button" class="btn-vent solo-pc" id="btnDashboard">📈 Dashboard</button>
     </div>
     <div class="chips-estado solo-pc" id="chipsEstado"></div>
     <div class="resultados" id="resultadosConsulta"></div>
