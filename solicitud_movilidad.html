@@ -186,7 +186,19 @@ html.lsDecide{background:#F1F6F4}
   .fila-fechas > div{flex:1;}
   .btn-consultar{width:100%; margin-top:14px; padding:12px; background:var(--petroleo); color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer;}
   .resultados{margin-top:14px;}
-  .item-consulta{border:1px solid var(--borde); border-radius:8px; padding:11px 12px; margin-bottom:8px;}
+  .item-consulta{border:1px solid var(--borde); border-radius:8px; padding:11px 12px; margin-bottom:8px; cursor:pointer;}
+  .item-consulta:hover{border-color:var(--esmeralda); background:#F6FDFA;}
+  .item-consulta .ver-detalle{font-size:12px; font-weight:700; color:var(--esmeralda); margin-top:6px;}
+  .modal-caja-detalle{background:#fff; border-radius:12px; padding:20px; width:100%; max-width:520px; max-height:90vh; overflow-y:auto; box-shadow:0 10px 30px rgba(0,0,0,.2);}
+  .modal-caja-detalle h3{color:var(--petroleo); font-size:17px; margin-bottom:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .det-cerrar{position:sticky; top:-20px; display:flex; justify-content:flex-end; background:inherit; margin:-20px -20px 4px; padding:10px 12px 4px; z-index:1;}
+  .det-grupo{margin-top:14px;}
+  .det-grupo h4{font-size:12px; color:var(--gris); text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px;}
+  .det-fila{display:flex; gap:10px; padding:6px 0; border-bottom:1px solid #EEF2F1; font-size:13.5px;}
+  .det-fila .k{flex:none; width:42%; color:var(--gris);}
+  .det-fila .v{flex:1; color:#111; font-weight:600; word-break:break-word; white-space:pre-wrap;}
+  .det-comentario{background:#F6FDFA; border:1px solid #A7F3D0; border-radius:8px; padding:10px 12px; font-size:14px; color:#111; white-space:pre-wrap; word-break:break-word;}
+  @media (max-width:700px){ #modalDetalle{padding:0;} #modalDetalle .modal-caja-detalle{max-width:none; max-height:none; height:100%; border-radius:0;} }
   .item-consulta .linea1{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;}
   .item-consulta .id{font-weight:700; color:var(--petroleo); font-size:13px;}
   .item-consulta .fh{font-size:11px; color:var(--gris);}
@@ -205,8 +217,7 @@ html.lsDecide{background:#F1F6F4}
   .fila-punto{border:1px solid var(--borde); border-radius:8px; padding:10px; margin-bottom:10px; background:#FAFDFC;}
   .fila-punto-fila1{display:flex; gap:8px; align-items:center;}
   .fila-punto-fila1 select{flex:1;}
-  .btn-buzon{flex:none; width:42px; height:42px; border:1.5px solid var(--borde); border-radius:8px; background:#fff; font-size:17px; cursor:pointer;}
-  .btn-buzon.lleno{border-color:var(--esmeralda); background:#ECFDF5;}
+  .comentario-punto{margin-top:8px; min-height:44px; font-size:14px;}
   .btn-quitar-punto{flex:none; width:38px; height:38px; border:1.5px solid var(--borde); border-radius:8px; background:#fff; color:var(--gris); font-size:15px; cursor:pointer;}
   .btn-quitar-punto:disabled{opacity:.3; cursor:not-allowed;}
   .btn-agregar-punto{width:100%; margin-top:2px; padding:11px; border:1.5px dashed var(--esmeralda); background:#fff; color:var(--petroleo); border-radius:8px; font-weight:700; font-size:14px; cursor:pointer;}
@@ -305,7 +316,7 @@ html.lsDecide{background:#F1F6F4}
 
     <div id="bloqueDestinoNormal">
       <label id="labelDestino">Destino (a dónde se envía)</label>
-      <div class="sub-puntos">Agrega un punto por cada lugar. Usa 📮 para dejar un comentario propio de ese punto.</div>
+      <div class="sub-puntos">Agrega un punto por cada lugar. Cada punto tiene su propio comentario.</div>
       <div id="listaPuntos"></div>
       <button type="button" class="btn-agregar-punto" id="btnAgregarPunto">+ Agregar otro punto</button>
     </div>
@@ -353,14 +364,10 @@ html.lsDecide{background:#F1F6F4}
     <button class="btn-otra" id="btnOtra">Registrar otra solicitud</button>
   </div>
 
-  <div class="modal-overlay" id="modalComentarioPunto">
-    <div class="modal-caja-punto">
-      <h3 id="tituloModalPunto">Comentario para este punto</h3>
-      <textarea id="textoComentarioPunto" placeholder="Referencias, persona que recibe, horario..."></textarea>
-      <div class="modal-acciones-punto">
-        <button type="button" class="btn-modal-cancelar" id="btnCancelarComentarioPunto">Cancelar</button>
-        <button type="button" class="btn-modal-guardar" id="btnGuardarComentarioPunto">Guardar comentario</button>
-      </div>
+  <div class="modal-overlay" id="modalDetalle">
+    <div class="modal-caja-detalle">
+      <div class="det-cerrar"><button type="button" class="btn-modal-cancelar" id="btnCerrarDetalle" style="flex:none; padding:7px 14px;">✕ Cerrar</button></div>
+      <div id="detalleCuerpo"></div>
     </div>
   </div>
 
@@ -657,7 +664,6 @@ wireInfoTraslado('trasladoDestino','etqDistritoTD','etqZonaTD','infoTrasladoDest
 // =============== PUNTOS MÚLTIPLES (envío / recojo) ===============
 var comentariosPuntos = {};   // id de fila -> texto de comentario
 var contadorPuntos = 0;
-var idPuntoEnEdicion = null;  // id de fila cuyo comentario se está editando en el modal
 
 function crearFilaPunto(){
   var id = 'p' + (++contadorPuntos);
@@ -667,10 +673,10 @@ function crearFilaPunto(){
   fila.innerHTML =
       '<div class="fila-punto-fila1">'
     + '<select class="select-punto">' + (directorio.length ? opcionesDestinoHTML() : '<option value="">Cargando puntos...</option>') + '</select>'
-    + '<button type="button" class="btn-buzon" title="Agregar comentario para este punto">📮</button>'
     + '<button type="button" class="btn-quitar-punto" title="Quitar este punto">✕</button>'
     + '</div>'
-    + '<div class="info-destino"><span class="etiqueta etq-distrito"></span><span class="etiqueta zona etq-zona"></span></div>';
+    + '<div class="info-destino"><span class="etiqueta etq-distrito"></span><span class="etiqueta zona etq-zona"></span></div>'
+    + '<textarea class="comentario-punto" rows="2" placeholder="Comentario para este punto (opcional): referencias, quién recibe, horario..."></textarea>';
   document.getElementById('listaPuntos').appendChild(fila);
   comentariosPuntos[id] = '';
 
@@ -684,8 +690,8 @@ function crearFilaPunto(){
     info.classList.add('visible');
   });
 
-  fila.querySelector('.btn-buzon').addEventListener('click', function(){
-    abrirModalComentarioPunto(id, select);
+  fila.querySelector('.comentario-punto').addEventListener('input', function(){
+    comentariosPuntos[id] = this.value.trim();
   });
 
   fila.querySelector('.btn-quitar-punto').addEventListener('click', function(){
@@ -713,29 +719,6 @@ document.getElementById('btnAgregarPunto').addEventListener('click', function(){
 
 // Primera fila al cargar la página
 crearFilaPunto();
-
-// --- Modal de comentario por punto ---
-function abrirModalComentarioPunto(id, selectEl){
-  idPuntoEnEdicion = id;
-  var d = (selectEl && selectEl.value !== '') ? directorio[parseInt(selectEl.value,10)] : null;
-  document.getElementById('tituloModalPunto').textContent = d ? ('Comentario para: ' + d.nombre) : 'Comentario para este punto';
-  document.getElementById('textoComentarioPunto').value = comentariosPuntos[id] || '';
-  document.getElementById('modalComentarioPunto').classList.add('visible');
-}
-document.getElementById('btnCancelarComentarioPunto').addEventListener('click', function(){
-  document.getElementById('modalComentarioPunto').classList.remove('visible');
-});
-document.getElementById('modalComentarioPunto').addEventListener('click', function(e){
-  if (e.target === this) this.classList.remove('visible');
-});
-document.getElementById('btnGuardarComentarioPunto').addEventListener('click', function(){
-  if (idPuntoEnEdicion == null) return;
-  var texto = document.getElementById('textoComentarioPunto').value.trim();
-  comentariosPuntos[idPuntoEnEdicion] = texto;
-  var fila = document.querySelector('#listaPuntos .fila-punto[data-id="'+idPuntoEnEdicion+'"]');
-  if (fila) fila.querySelector('.btn-buzon').classList.toggle('lleno', !!texto);
-  document.getElementById('modalComentarioPunto').classList.remove('visible');
-});
 
 // --- Chips ---
 function activarChips(idGrupo, clave, alCambiar){
@@ -1104,11 +1087,12 @@ function procesarConsulta(json){
     if(o.estado==='PROGRAMADO' && o.chofer) extra='Chofer: '+o.chofer+(o.fechaprog?' · '+o.fechaprog:'');
     if(o.estado==='NO ENTREGADO' && o.motivo) extra='Motivo: '+o.motivo;
     var serv = o.servicio==='RECOJO' ? '📥 Recojo' : o.servicio==='TRASLADO' ? '🔄 Traslado' : '📤 Envío';
-    html += '<div class="item-consulta">'
+    html += '<div class="item-consulta" onclick="abrirDetalle(\''+o.id+'\')" title="Ver el detalle de la solicitud">'
       + '<div class="linea1"><span class="id">'+o.id+' · '+serv+'</span>'+badge(o.estado)+(o.fuerahorario==='SI'?'<span class="tag-fuera-horario" title="Se solicitó después de las 4:00pm">⏰ Fuera de horario</span>':'')+'</div>'
       + '<div class="dest">'+o.destino+' <span style="color:#9CA3AF">('+o.distrito+')</span></div>'
       + '<div class="meta">'+o.fecha+(o.fechanecesidad?' · Necesitado para: '+o.fechanecesidad:'')+(mostrarArea&&o.area?' · Área: '+o.area:'')+(extra?' · '+extra:'')+'</div>'
-      + (o.fotos.length ? '<button type="button" class="btn-ver-fotos" onclick="abrirFotosConsulta(\''+o.id+'\')">📷 Ver fotos ('+o.fotos.length+')</button>' : '')
+      + (o.fotos.length ? '<button type="button" class="btn-ver-fotos" onclick="event.stopPropagation();abrirFotosConsulta(\''+o.id+'\')">📷 Ver fotos ('+o.fotos.length+')</button>' : '')
+      + '<div class="ver-detalle">Ver detalle ›</div>'
       + '</div>';
   });
   cont.innerHTML = html;
@@ -1125,6 +1109,67 @@ function abrirFotosConsulta(id){
   }).join('');
   document.getElementById('modalFotosConsulta').classList.add('visible');
 }
+// ---------- Detalle completo de una solicitud (un clic en la tarjeta del estado) ----------
+function fechaCorta(v){ var m = String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (m[3]+'/'+m[2]+'/'+m[1]) : String(v||''); }
+function badgeEstado(e){
+  e = String(e||'PENDIENTE').toUpperCase().replace(/_/g,' ');
+  var c = e==='PROGRAMADO'?'prog':e==='ENTREGADO'?'entr':(e==='NO ENTREGADO'||e==='CANCELADO')?'noentr':'pend';
+  return '<span class="est '+c+'">'+esc(e)+'</span>';
+}
+function abrirDetalle(id){
+  var cuerpo = document.getElementById('detalleCuerpo');
+  cuerpo.innerHTML = '<div class="sin-res">Cargando detalle...</div>';
+  document.getElementById('modalDetalle').classList.add('visible');
+  sbPedir('/rest/v1/mov_solicitudes?select=*&id=eq.' + encodeURIComponent(id))
+    .then(function(r){
+      var s = r && r[0];
+      if (!s){ cuerpo.innerHTML = '<div class="sin-res">No se encontró la solicitud ' + esc(id) + '.</div>'; return; }
+      var serv = String(s.tipo_servicio||'ENVIO').toUpperCase();
+      var servTxt = serv==='RECOJO' ? '📥 Recojo' : serv==='TRASLADO' ? '🔄 Traslado' : '📤 Envío';
+      function fila(k, v){ return (v===null || v===undefined || String(v).trim()==='') ? '' : '<div class="det-fila"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></div>'; }
+      function grupo(t, h){ return h ? '<div class="det-grupo"><h4>'+esc(t)+'</h4>'+h+'</div>' : ''; }
+      var lugar = s.destino ? (s.destino + (s.distrito ? ' (' + s.distrito + ')' : '')) : '';
+      var cantidad = s.tipo==='CARGA' ? (s.peso_aprox_kg ? s.peso_aprox_kg + ' kg' : '') : (s.cantidad_und ? s.cantidad_und + ' und' : '');
+      var fotos = (s.fotos || []).map(urlFoto);
+      var o = (window.__resultadosConsulta || []).find(function(x){ return x.id === s.id; });
+      if (o) o.fotos = fotos;
+      var h = '<h3>' + esc(s.id) + ' · ' + servTxt + ' ' + badgeEstado(s.estado) + '</h3>';
+      h += grupo('Comentario', s.comentarios ? '<div class="det-comentario">'+esc(s.comentarios)+'</div>' : '<div class="det-fila"><span class="v" style="color:var(--gris);font-weight:400">Sin comentario</span></div>');
+      h += grupo('Solicitud',
+          fila('Solicitado el', fhLima(s.fecha_hora_solicitud))
+        + fila('Área', s.area_solicitante)
+        + fila(serv==='TRASLADO' ? 'Origen' : (serv==='RECOJO' ? 'Llevar a (base LIVES)' : 'Origen (base LIVES)'), s.origen)
+        + fila(serv==='RECOJO' ? 'Recoger en' : 'Destino', lugar)
+        + fila('Zona', s.zona)
+        + fila('Tipo', s.tipo)
+        + fila(s.tipo==='CARGA' ? 'Peso aproximado' : 'Cantidad', cantidad)
+        + fila('Urgente', s.prioridad==='SI' ? 'Sí' : 'No')
+        + fila('Para cuándo', fechaCorta(s.fecha_necesidad))
+        + fila('Fuera de horario', s.fuera_horario ? 'Sí, se pidió después de las 4:00 pm' : ''));
+      h += grupo('Programación',
+          fila('Chofer', s.chofer_asignado)
+        + fila('Fecha programada', fechaCorta(s.fecha_programada))
+        + fila('Programado el', fhLima(s.fecha_hora_programacion))
+        + fila('Reprogramado', s.reprogramado ? 'Sí' : ''));
+      h += grupo('Entrega',
+          fila('Llegó al punto', fhLima(s.fecha_hora_llegada))
+        + fila(serv==='RECOJO' ? 'Recogido el' : 'Entregado el', fhLima(s.fecha_hora_entrega))
+        + fila('Motivo de no entrega', s.motivo_no_entrega)
+        + (fotos.length ? '<button type="button" class="btn-ver-fotos" onclick="abrirFotosConsulta(\''+esc(s.id)+'\')">📷 Ver fotos ('+fotos.length+')</button>' : ''));
+      h += grupo('Cancelación',
+          fila('Cancelado el', fhLima(s.fecha_hora_cancelacion))
+        + fila('Motivo', s.motivo_cancelacion));
+      cuerpo.innerHTML = h;
+    })
+    .catch(function(e){ cuerpo.innerHTML = '<div class="sin-res">' + esc(e.message) + '</div>'; });
+}
+window.abrirDetalle = abrirDetalle;
+document.getElementById('btnCerrarDetalle').addEventListener('click', function(){
+  document.getElementById('modalDetalle').classList.remove('visible');
+});
+document.getElementById('modalDetalle').addEventListener('click', function(e){
+  if (e.target === this) this.classList.remove('visible');
+});
 document.getElementById('btnCerrarFotosConsulta').addEventListener('click', function(){
   document.getElementById('modalFotosConsulta').classList.remove('visible');
 });
