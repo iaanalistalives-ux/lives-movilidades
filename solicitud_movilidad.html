@@ -179,6 +179,40 @@ html.lsDecide{background:#F1F6F4}
   .cargando{font-size:13px; color:var(--gris); font-style:italic;}
 
   /* Consultor de estado */
+  .solo-pc{display:none !important;}
+  .est.canc{background:#E5E7EB; color:#374151;}
+  .filtros-pc{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:4px;}
+  .filtros-pc > div{flex:1; min-width:150px;}
+  .fila-botones-consulta{display:flex; gap:10px; align-items:stretch;}
+  .fila-botones-consulta .btn-consultar{flex:1;}
+  .btn-vent{margin-top:14px; padding:12px 16px; background:#fff; color:var(--petroleo); border:1.5px solid var(--petroleo); border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap;}
+  .btn-vent:hover{background:var(--petroleo); color:#fff;}
+  .chips-estado{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;}
+  .chip-est{padding:6px 12px; border:1.5px solid var(--borde); border-radius:18px; background:#fff; font-size:12.5px; font-weight:700; color:var(--gris); cursor:pointer; user-select:none;}
+  .chip-est b{margin-left:4px; color:var(--petroleo);}
+  .chip-est.activo{border-color:var(--esmeralda); background:#ECFDF5; color:var(--petroleo);}
+  .vent-fondo{position:fixed; inset:0; background:rgba(14,59,54,.55); display:none; align-items:center; justify-content:center; z-index:300;}
+  .vent-fondo.visible{display:flex;}
+  .vent-caja{background:#fff; border-radius:12px; width:96vw; height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.3);}
+  .vent-cab{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 14px; background:var(--petroleo); color:#fff; flex:none;}
+  .vent-cab b{font-size:14px; font-weight:600;}
+  .vent-cerrar{padding:7px 14px; background:#fff; color:var(--petroleo); border:none; border-radius:7px; font-size:13px; font-weight:700; cursor:pointer;}
+  .vent-caja iframe{flex:1; width:100%; border:0; background:var(--fondo);}
+  @media print{ .vent-fondo{display:none !important;} }
+  html[data-tema="oscuro"] .btn-vent{background:#112A25; color:#E3ECE9; border-color:#34C08F;}
+  html[data-tema="oscuro"] .btn-vent:hover{background:#0F7A5A; color:#fff;}
+  html[data-tema="oscuro"] .vent-caja, html[data-tema="oscuro"] .vent-caja iframe{background:#0A1C19;}
+  /* PC (1000 px o más): formulario a la izquierda; solicitudes en tarjetas, con filtros, a la derecha. En celular queda en una columna, como antes. */
+  @media (min-width:1000px){
+    .contenedor{max-width:1440px; display:grid; grid-template-columns:minmax(400px,480px) 1fr; gap:22px; align-items:start;}
+    .tarjeta-consulta{margin-top:0;}
+    .solo-pc{display:flex !important;}
+    .resultados{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px;}
+    .resultados .item-consulta{margin-bottom:0; display:flex; flex-direction:column;}
+    .resultados .item-consulta .ver-detalle{margin-top:auto; padding-top:6px;}
+    .resultados .sin-res{grid-column:1/-1;}
+    .col-lista{position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; border-radius:12px;}
+  }
   .tarjeta-consulta{margin-top:18px;}
   .tarjeta-consulta h3{color:var(--petroleo); font-size:16px; margin-bottom:4px;}
   .tarjeta-consulta .sub{font-size:12px; color:var(--gris); margin-bottom:12px;}
@@ -258,6 +292,7 @@ html.lsDecide{background:#F1F6F4}
 </header>
 
 <div class="contenedor">
+ <div class="col-form">
   <div class="tarjeta aviso-horario" id="avisoHorario" style="display:none">
     <div class="icono">⏰</div>
     <h2>Estás fuera del horario de atención</h2>
@@ -381,6 +416,15 @@ html.lsDecide{background:#F1F6F4}
     </div>
   </div>
 
+  <div class="vent-fondo" id="ventFondo" role="dialog" aria-modal="true" aria-labelledby="ventTitulo">
+    <div class="vent-caja">
+      <div class="vent-cab"><b id="ventTitulo">Dashboard de movilidades</b><button type="button" class="vent-cerrar" id="ventCerrar">✕ Cerrar</button></div>
+      <iframe id="ventMarco" title="Dashboard de movilidades" src="about:blank"></iframe>
+    </div>
+  </div>
+ </div>
+
+ <div class="col-lista">
   <div class="tarjeta tarjeta-consulta">
     <h3>Consultar estado de mis solicitudes</h3>
     <div class="sub">Elige tu área y, si quieres, un rango de fechas.</div>
@@ -396,9 +440,20 @@ html.lsDecide{background:#F1F6F4}
         <input type="date" id="consultaHasta">
       </div>
     </div>
-    <button class="btn-consultar" id="btnConsultar">Ver estado</button>
+    <div class="filtros-pc solo-pc">
+      <div>
+        <label>Servicio</label>
+        <select id="consultaServicio"><option value="">Todos</option><option value="ENVIO">📤 Envío</option><option value="RECOJO">📥 Recojo</option><option value="TRASLADO">🔄 Traslado</option></select>
+      </div>
+    </div>
+    <div class="fila-botones-consulta">
+      <button class="btn-consultar" id="btnConsultar">Ver estado</button>
+      <button type="button" class="btn-vent solo-pc" id="btnDashboard">📈 Dashboard</button>
+    </div>
+    <div class="chips-estado solo-pc" id="chipsEstado"></div>
     <div class="resultados" id="resultadosConsulta"></div>
   </div>
+ </div>
 </div>
 
 
@@ -587,6 +642,7 @@ function llenarSelectAreas(id, cod){
     }catch(e){}
     llenarSelectAreas('area', cod);
     llenarSelectAreas('consultaArea', cod);
+    if (cod && esPC()) consultarEstado();
   }).catch(function(){
     ['area','consultaArea'].forEach(function(id){
       document.getElementById(id).innerHTML = '<option value="">No se pudieron cargar las áreas. Recarga la página.</option>';
@@ -595,7 +651,7 @@ function llenarSelectAreas(id, cod){
 })();
 document.getElementById('area').addEventListener('change', function(){
   var c = document.getElementById('consultaArea');
-  if (this.value && !c.value) c.value = this.value;
+  if (this.value && !c.value){ c.value = this.value; if (esPC()) consultarEstado(); }
 });
 
 // --- Cargar directorio (Apps Script: inmune a filtros visuales del Sheet) ---
@@ -966,6 +1022,7 @@ window.respuestaGuardarPunto = function(r){
 
 // --- Pantalla de éxito (una sola solicitud o varias) ---
 function mostrarExito(lista, esSimple){
+  if (esPC() && document.getElementById('consultaArea').value) setTimeout(consultarEstado, 300);
   document.getElementById('formulario').style.display='none';
   var tituloEl = document.getElementById('tituloExito');
   var idGenEl = document.getElementById('idGenerado');
@@ -1035,7 +1092,7 @@ function parseFecha(str){ // "dd/MM/yyyy HH:mm:ss" -> Date (solo fecha)
   return new Date(parseInt(m[3],10), parseInt(m[2],10)-1, parseInt(m[1],10));
 }
 
-document.getElementById('btnConsultar').addEventListener('click', function(){
+function consultarEstado(){
   var aC = AREAS.find(function(x){ return x.codigo === document.getElementById('consultaArea').value; });
   var area = aC ? aC.nombre : '';
   var desde = document.getElementById('consultaDesde').value;
@@ -1043,14 +1100,16 @@ document.getElementById('btnConsultar').addEventListener('click', function(){
   var cont = document.getElementById('resultadosConsulta');
   if(!area){
     cont.innerHTML='<div class="sin-res">Elige tu área para ver sus solicitudes.</div>';
+    window.__resultadosConsulta = []; document.getElementById('chipsEstado').innerHTML = '';
     return;
   }
   cont.innerHTML='<div class="sin-res">Consultando...</div>';
   window.__areaBuscada = area ? normalizar(area) : '';
   rpc('mov_consulta_area', { p_area: area, p_desde: desde || null, p_hasta: hasta || null, p_limite: 2000 })
     .then(function(lista){ procesarConsulta({ filas: (lista || []).map(filaSolicitud) }); })
-    .catch(function(e){ cont.innerHTML='<div class="sin-res">' + e.message + '</div>'; });
-});
+    .catch(function(e){ cont.innerHTML='<div class="sin-res">' + esc(e.message) + '</div>'; });
+}
+document.getElementById('btnConsultar').addEventListener('click', consultarEstado);
 
 function procesarConsulta(json){
   var cont = document.getElementById('resultadosConsulta');
@@ -1079,7 +1138,7 @@ function procesarConsulta(json){
         distrito:String(row[8]||''), zona:String(row[9]||''),
         estado:String(row[14]||'PENDIENTE').toUpperCase(),
         chofer:String(row[12]||''), fechaprog:String(row[13]||''),
-        motivo:String(row[15]||''), servicio:String(row[20]||'ENVIO').toUpperCase(),
+        motivo:String(row[15]||''), motivocanc:String(row[25]||''), servicio:String(row[20]||'ENVIO').toUpperCase(),
         fechanecesidad:String(row[23]||''),
         foto:String(row[19]||'').trim(),
         fuerahorario:String(row[27]||'').trim().toUpperCase(),
@@ -1094,6 +1153,31 @@ function procesarConsulta(json){
   });
   window.__resultadosConsulta = filas;
 
+  pintarConsulta();
+}
+window.procesarConsulta = procesarConsulta;
+
+var ESTADOS_ORDEN = ['PENDIENTE','EN_ESPERA','PROGRAMADO','ENTREGADO','NO ENTREGADO','CANCELADO'];
+var filtroEstado = '';
+function esPC(){ return window.matchMedia && window.matchMedia('(min-width:1000px)').matches; }
+function nombreEstado(e){ return e==='EN_ESPERA' ? 'EN ESPERA' : e; }
+// Dibuja las tarjetas con los filtros de PC (servicio y estado). En celular esos filtros no se ven y no filtran.
+function pintarConsulta(){
+  var cont = document.getElementById('resultadosConsulta');
+  var areaB = window.__areaBuscada;
+  var todas = window.__resultadosConsulta || [];
+  var pc = esPC();
+  var serv = pc ? document.getElementById('consultaServicio').value : '';
+  var base = todas.filter(function(o){ return !serv || o.servicio === serv; });
+  // Chips de estado con su cantidad (solo PC)
+  var cuenta = {}; base.forEach(function(o){ cuenta[o.estado] = (cuenta[o.estado] || 0) + 1; });
+  var estados = ESTADOS_ORDEN.filter(function(e){ return cuenta[e]; })
+    .concat(Object.keys(cuenta).filter(function(e){ return ESTADOS_ORDEN.indexOf(e) < 0; }));
+  if (filtroEstado && !cuenta[filtroEstado]) filtroEstado = '';
+  document.getElementById('chipsEstado').innerHTML = todas.length ? ('<span class="chip-est'+(filtroEstado?'':' activo')+'" data-est="">Todas<b>'+base.length+'</b></span>'
+    + estados.map(function(e){ return '<span class="chip-est'+(filtroEstado===e?' activo':'')+'" data-est="'+esc(e)+'">'+esc(nombreEstado(e))+'<b>'+cuenta[e]+'</b></span>'; }).join('')) : '';
+  var filas = base.filter(function(o){ return !pc || !filtroEstado || o.estado === filtroEstado; });
+
   if(!filas.length){ cont.innerHTML='<div class="sin-res">No se encontraron solicitudes con esos criterios.</div>'; return; }
 
   function badge(e){
@@ -1101,7 +1185,8 @@ function procesarConsulta(json){
     if(e==='PROGRAMADO') return '<span class="est prog">PROGRAMADO</span>';
     if(e==='ENTREGADO') return '<span class="est entr">ENTREGADO</span>';
     if(e==='NO ENTREGADO') return '<span class="est noentr">NO ENTREGADO</span>';
-    return '<span class="est pend">'+e+'</span>';
+    if(e==='CANCELADO') return '<span class="est canc">CANCELADO</span>';
+    return '<span class="est pend">'+esc(nombreEstado(e))+'</span>';
   }
   var html='';
   var mostrarArea = !areaB; // si no filtró por área, aclarar de qué área es cada una
@@ -1109,6 +1194,7 @@ function procesarConsulta(json){
     var extra='';
     if(o.estado==='PROGRAMADO' && o.chofer) extra='Chofer: '+o.chofer+(o.fechaprog?' · '+o.fechaprog:'');
     if(o.estado==='NO ENTREGADO' && o.motivo) extra='Motivo: '+o.motivo;
+    if(o.estado==='CANCELADO' && o.motivocanc) extra='Motivo: '+o.motivocanc;
     var serv = o.servicio==='RECOJO' ? '📥 Recojo' : o.servicio==='TRASLADO' ? '🔄 Traslado' : '📤 Envío';
     html += '<div class="item-consulta" onclick="abrirDetalle(\''+o.id+'\')" title="Ver el detalle de la solicitud">'
       + '<div class="linea1"><span class="id">'+o.id+' · '+serv+'</span>'+badge(o.estado)+(o.fuerahorario==='SI'?'<span class="tag-fuera-horario" title="Se solicitó después de las 4:00pm">⏰ Fuera de horario</span>':'')+'</div>'
@@ -1120,7 +1206,35 @@ function procesarConsulta(json){
   });
   cont.innerHTML = html;
 }
-window.procesarConsulta = procesarConsulta;
+document.getElementById('chipsEstado').addEventListener('click', function(e){
+  var c = e.target.closest('.chip-est'); if (!c) return;
+  filtroEstado = c.getAttribute('data-est') || '';
+  pintarConsulta();
+});
+document.getElementById('consultaServicio').addEventListener('change', pintarConsulta);
+// En PC la lista se pone al día sola al cambiar el área o las fechas (en celular, con «Ver estado», como antes).
+['consultaArea','consultaDesde','consultaHasta'].forEach(function(id){
+  document.getElementById(id).addEventListener('change', function(){ if (esPC()) consultarEstado(); });
+});
+
+// ---------- Dashboard de movilidades en una ventana dentro de esta página (solo PC) ----------
+(function(){
+  var fondo = document.getElementById('ventFondo'), marco = document.getElementById('ventMarco');
+  document.getElementById('btnDashboard').addEventListener('click', function(){
+    marco.src = new URL('mov_dashboard.html', location.href).toString();
+    fondo.classList.add('visible');
+    document.body.style.overflow = 'hidden';
+  });
+  function cerrar(){
+    if (!fondo.classList.contains('visible')) return;
+    fondo.classList.remove('visible');
+    document.body.style.overflow = '';
+    marco.src = 'about:blank';
+  }
+  document.getElementById('ventCerrar').addEventListener('click', cerrar);
+  fondo.addEventListener('click', function(e){ if (e.target === fondo) cerrar(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') cerrar(); });
+})();
 
 // ---------- Ver fotos de una solicitud consultada, en ventana emergente ----------
 function abrirFotosConsulta(id){
