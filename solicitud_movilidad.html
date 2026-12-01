@@ -278,7 +278,7 @@ html.lsDecide{background:#F1F6F4}
 
   <div class="tarjeta" id="formulario">
     <label>Área solicitante</label>
-    <input type="text" id="area" placeholder="Ej.: Avíos, Almacén, Comercial..." autocomplete="off" list="listaAreas">
+    <select id="area"><option value="">Cargando áreas...</option></select>
 
     <label>Tipo de servicio</label>
     <div class="fila-chips" id="chipsServicio">
@@ -383,9 +383,9 @@ html.lsDecide{background:#F1F6F4}
 
   <div class="tarjeta tarjeta-consulta">
     <h3>Consultar estado de mis solicitudes</h3>
-    <div class="sub">Escribe el nombre de tu área (opcional) y/o elige un rango de fechas.</div>
-    <label>Área (opcional)</label>
-    <input type="text" id="consultaArea" placeholder="Ej.: Avíos, Almacén..." autocomplete="off" list="listaAreas">
+    <div class="sub">Elige tu área y, si quieres, un rango de fechas.</div>
+    <label>Área</label>
+    <select id="consultaArea"><option value="">Cargando áreas...</option></select>
     <div class="fila-fechas">
       <div>
         <label>Desde</label>
@@ -401,7 +401,6 @@ html.lsDecide{background:#F1F6F4}
   </div>
 </div>
 
-<datalist id="listaAreas"></datalist>
 
 <footer>LIVES · Sistema de Movilidades · Uso interno</footer>
 
@@ -560,25 +559,44 @@ document.getElementById('btnEsperarFH').addEventListener('click', function(){
   input.value = iso;
 })();
 
-// --- Cargar áreas ya usadas, para el autocompletado (datalist) ---
-(function cargarAreas(){
-  rpc('mov_areas', {}).then(function(lista){
-    procesarAreas({ areas: (lista || []).map(function(x){ return x.area; }) });
-  }).catch(function(){ /* sin autocompletado: se puede escribir el área igual */ });
-})();
-function procesarAreas(json){
-  try{
-    var areas = (json && json.areas) ? json.areas : [];
-    var dl = document.getElementById('listaAreas');
-    dl.innerHTML = '';
-    areas.forEach(function(a){
-      var op = document.createElement('option');
-      op.value = a;
-      dl.appendChild(op);
-    });
-  }catch(e){}
+// --- Áreas: se ELIGEN de la lista oficial (mov_areas_cat) y se guardan con su código ---
+var AREAS = [];   // {codigo, nombre, variantes[]}
+function areaPorTexto(t){
+  var n = normalizar(t); if (!n) return null;
+  return AREAS.find(function(a){ return normalizar(a.nombre) === n || (a.variantes || []).indexOf(n) >= 0; }) || null;
 }
-window.procesarAreas = procesarAreas;
+function llenarSelectAreas(id, cod){
+  var sel = document.getElementById(id);
+  sel.innerHTML = '<option value="">— Elige tu área —</option>' + AREAS.map(function(a){
+    return '<option value="' + esc(a.codigo) + '">' + esc(a.nombre) + '</option>';
+  }).join('');
+  if (cod) sel.value = cod;
+}
+(function cargarAreas(){
+  rpc('mov_areas_catalogo', {}).then(function(lista){
+    AREAS = lista || [];
+    // Área recordada en este equipo: por código; si es de antes (texto, quizá mal escrito), se pasa a la correcta.
+    var cod = '';
+    try{
+      cod = localStorage.getItem('lives_area_cod') || '';
+      if (!AREAS.some(function(a){ return a.codigo === cod; })) cod = '';
+      if (!cod){
+        var viejo = areaPorTexto(localStorage.getItem('lives_area_solicitante') || '');
+        if (viejo){ cod = viejo.codigo; localStorage.setItem('lives_area_cod', cod); }
+      }
+    }catch(e){}
+    llenarSelectAreas('area', cod);
+    llenarSelectAreas('consultaArea', cod);
+  }).catch(function(){
+    ['area','consultaArea'].forEach(function(id){
+      document.getElementById(id).innerHTML = '<option value="">No se pudieron cargar las áreas. Recarga la página.</option>';
+    });
+  });
+})();
+document.getElementById('area').addEventListener('change', function(){
+  var c = document.getElementById('consultaArea');
+  if (this.value && !c.value) c.value = this.value;
+});
 
 // --- Cargar directorio (Apps Script: inmune a filtros visuales del Sheet) ---
 (function cargarDirectorio(){
@@ -756,19 +774,22 @@ activarChips('chipsServicio','servicio', function(v){
   }
 });
 
-// --- Recordar área (predeterminado por equipo) ---
+// --- Área elegida (la lista recuerda la última de este equipo) ---
 var inputArea = document.getElementById('area');
-try{
-  var g = localStorage.getItem('lives_area_solicitante');
-  if (g) inputArea.value = g;
-}catch(e){}
+var areaCodEnvioActual = '';
+function areaElegida(){
+  var cod = inputArea.value;
+  var a = AREAS.find(function(x){ return x.codigo === cod; });
+  return a ? { cod: a.codigo, nombre: a.nombre } : null;
+}
 
 // --- Enviar ---
 document.getElementById('btnEnviar').addEventListener('click', function(){
   var msg = document.getElementById('mensaje');
   msg.className = 'mensaje';
 
-  var area = inputArea.value.trim();
+  var areaSel = areaElegida();
+  var area = areaSel ? areaSel.nombre : '';
   var esTraslado = (sel.servicio === 'TRASLADO');
   var errores = [];
   if (!area) errores.push('el área solicitante');
@@ -815,14 +836,14 @@ document.getElementById('btnEnviar').addEventListener('click', function(){
     return;
   }
 
-  try{ localStorage.setItem('lives_area_solicitante', area); }catch(e){}
+  try{ localStorage.setItem('lives_area_cod', areaSel.cod); localStorage.setItem('lives_area_solicitante', area); }catch(e){}
 
   var btn = document.getElementById('btnEnviar');
   btn.disabled = true; btn.textContent = 'Guardando...';
 
   if (esTraslado){
     var datosClaveTraslado = {
-      area:area, origen:origenPunto.nombre, tipo:sel.tipo, servicio:sel.servicio,
+      area:area, area_cod:areaSel.cod, origen:origenPunto.nombre, tipo:sel.tipo, servicio:sel.servicio,
       peso: document.getElementById('peso').value || '',
       cantidad: document.getElementById('cantidad').value || '',
       destino:destinoPunto.nombre, distrito:destinoPunto.distrito, zona:destinoPunto.zona,
@@ -837,6 +858,7 @@ document.getElementById('btnEnviar').addEventListener('click', function(){
     idsGenerados = [];
     puntosPendientes = puntosAEnviar.slice();
     areaEnvioActual = area;
+    areaCodEnvioActual = areaSel.cod;
     enviarSiguientePunto();
   }
 });
@@ -895,7 +917,7 @@ function enviarSiguientePunto(){
   }
   var punto = puntosPendientes.shift();
   var datosClavePunto = {
-    area:areaEnvioActual, origen:sel.origen, tipo:sel.tipo, servicio:sel.servicio,
+    area:areaEnvioActual, area_cod:areaCodEnvioActual, origen:sel.origen, tipo:sel.tipo, servicio:sel.servicio,
     peso: document.getElementById('peso').value || '',
     cantidad: document.getElementById('cantidad').value || '',
     destino:punto.destino, distrito:punto.distrito, zona:punto.zona,
@@ -1014,12 +1036,13 @@ function parseFecha(str){ // "dd/MM/yyyy HH:mm:ss" -> Date (solo fecha)
 }
 
 document.getElementById('btnConsultar').addEventListener('click', function(){
-  var area = document.getElementById('consultaArea').value.trim();
+  var aC = AREAS.find(function(x){ return x.codigo === document.getElementById('consultaArea').value; });
+  var area = aC ? aC.nombre : '';
   var desde = document.getElementById('consultaDesde').value;
   var hasta = document.getElementById('consultaHasta').value;
   var cont = document.getElementById('resultadosConsulta');
   if(!area){
-    cont.innerHTML='<div class="sin-res">Escribe tu área para buscar sus solicitudes.</div>';
+    cont.innerHTML='<div class="sin-res">Elige tu área para ver sus solicitudes.</div>';
     return;
   }
   cont.innerHTML='<div class="sin-res">Consultando...</div>';
@@ -1044,8 +1067,8 @@ function procesarConsulta(json){
       var areaFila = normalizar(row[2]);
       if(areaB){
         if(!areaFila) return;
-        // Coincidencia tolerante: una contiene a la otra
-        if(areaFila.indexOf(areaB) < 0 && areaB.indexOf(areaFila) < 0) return;
+        // Área exacta (la lista separa, por ejemplo, CORTE de CORTE YOSATEX)
+        if(areaFila !== areaB) return;
       }
       var fstr = String(row[1]||'');
       var f = parseFecha(fstr);
