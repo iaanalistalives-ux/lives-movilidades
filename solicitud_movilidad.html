@@ -219,7 +219,11 @@ html.lsDecide{background:#F1F6F4}
     .resultados .item-consulta{margin-bottom:0; display:flex; flex-direction:column;}
     .resultados .item-consulta .ver-detalle{margin-top:auto; padding-top:6px;}
     .resultados .sin-res{grid-column:1/-1;}
-    .col-lista{position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; border-radius:12px;}
+    .col-lista{position:sticky; top:12px; height:calc(100vh - 24px); display:flex; flex-direction:column; border-radius:12px;}
+    .col-lista .tarjeta-dash{flex:none;}
+    .col-lista .tarjeta-consulta{flex:1; min-height:0; display:flex; flex-direction:column;}
+    .col-lista .tarjeta-consulta > *{flex:none;}
+    .col-lista .tarjeta-consulta > .resultados{flex:1; min-height:120px; max-height:none; align-content:start;}
   }
   .tarjeta-consulta{margin-top:18px;}
   .tarjeta-consulta h3{color:var(--petroleo); font-size:16px; margin-bottom:4px;}
@@ -227,7 +231,7 @@ html.lsDecide{background:#F1F6F4}
   .fila-fechas{display:flex; gap:10px;}
   .fila-fechas > div{flex:1;}
   .btn-consultar{width:100%; margin-top:14px; padding:12px; background:var(--petroleo); color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer;}
-  .resultados{margin-top:14px;}
+  .resultados{margin-top:14px; max-height:65vh; overflow-y:auto; overscroll-behavior:contain; padding-right:4px;}
   .item-consulta{border:1px solid var(--borde); border-radius:8px; padding:11px 12px; margin-bottom:8px; cursor:pointer;}
   .item-consulta:hover{border-color:var(--esmeralda); background:#F6FDFA;}
   .item-consulta .ver-detalle{font-size:12px; font-weight:700; color:var(--esmeralda); margin-top:6px;}
@@ -440,7 +444,7 @@ html.lsDecide{background:#F1F6F4}
   </button>
   <div class="tarjeta tarjeta-consulta">
     <h3>Consultar estado de mis solicitudes</h3>
-    <div class="sub">Elige tu área y, si quieres, un rango de fechas.</div>
+    <div class="sub">Elige un área, un rango de fechas o los dos.</div>
     <label>Área</label>
     <select id="consultaArea"><option value="">Cargando áreas...</option></select>
     <div class="fila-fechas">
@@ -634,7 +638,7 @@ function areaPorTexto(t){
 }
 function llenarSelectAreas(id, cod){
   var sel = document.getElementById(id);
-  sel.innerHTML = '<option value="">— Elige tu área —</option>' + AREAS.map(function(a){
+  sel.innerHTML = '<option value="">' + (id === 'consultaArea' ? 'Todas las áreas' : '— Elige tu área —') + '</option>' + AREAS.map(function(a){
     return '<option value="' + esc(a.codigo) + '">' + esc(a.nombre) + '</option>';
   }).join('');
   if (cod) sel.value = cod;
@@ -1104,21 +1108,45 @@ function parseFecha(str){ // "dd/MM/yyyy HH:mm:ss" -> Date (solo fecha)
   return new Date(parseInt(m[3],10), parseInt(m[2],10)-1, parseInt(m[1],10));
 }
 
+// Solo fechas (todas las áreas): lee las solicitudes del rango, en páginas de 1000, por hora de Lima.
+var consultaN = 0;
+function leerPorFechas(desde, hasta){
+  var f = '';
+  if (desde) f += '&fecha_hora_solicitud=gte.' + encodeURIComponent(desde + 'T00:00:00-05:00');
+  if (hasta) f += '&fecha_hora_solicitud=lte.' + encodeURIComponent(hasta + 'T23:59:59.999-05:00');
+  var todas = [];
+  function pagina(off){
+    return sbPedir('/rest/v1/mov_solicitudes?select=*' + f + '&order=num.desc&limit=1000&offset=' + off).then(function(r){
+      todas = todas.concat(r || []);
+      return (r && r.length === 1000) ? pagina(off + 1000) : todas;
+    });
+  }
+  return pagina(0);
+}
 function consultarEstado(){
   var aC = AREAS.find(function(x){ return x.codigo === document.getElementById('consultaArea').value; });
   var area = aC ? aC.nombre : '';
   var desde = document.getElementById('consultaDesde').value;
   var hasta = document.getElementById('consultaHasta').value;
   var cont = document.getElementById('resultadosConsulta');
-  if(!area){
-    cont.innerHTML='<div class="sin-res">Elige tu área para ver sus solicitudes.</div>';
+  if(!area && !desde && !hasta){
+    cont.innerHTML='<div class="sin-res">Elige un área o un rango de fechas para ver solicitudes.</div>';
+    window.__resultadosConsulta = []; document.getElementById('chipsEstado').innerHTML = '';
+    return;
+  }
+  if(desde && hasta && desde > hasta){
+    cont.innerHTML='<div class="sin-res">La fecha «Desde» es posterior a «Hasta».</div>';
     window.__resultadosConsulta = []; document.getElementById('chipsEstado').innerHTML = '';
     return;
   }
   cont.innerHTML='<div class="sin-res">Consultando...</div>';
   window.__areaBuscada = area ? normalizar(area) : '';
-  rpc('mov_consulta_area', { p_area: area, p_desde: desde || null, p_hasta: hasta || null, p_limite: 2000 })
-    .then(function(lista){ procesarConsulta({ filas: (lista || []).map(filaSolicitud) }); })
+  var pedido = ++consultaN;   // si se cambia el filtro antes de que responda, gana la última consulta
+  var fuente = area
+    ? rpc('mov_consulta_area', { p_area: area, p_desde: desde || null, p_hasta: hasta || null, p_limite: 2000 })
+    : leerPorFechas(desde, hasta);
+  fuente
+    .then(function(lista){ if (pedido !== consultaN) return; procesarConsulta({ filas: (lista || []).map(filaSolicitud) }); })
     .catch(function(e){ cont.innerHTML='<div class="sin-res">' + esc(e.message) + '</div>'; });
 }
 document.getElementById('btnConsultar').addEventListener('click', consultarEstado);
