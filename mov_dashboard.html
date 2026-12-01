@@ -896,8 +896,6 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   </div>
   <button class="btn-accion solido" id="btnActualizar">Actualizar</button>
   <button class="btn-accion" id="btnExcel">📊 Excel</button>
-  <button class="btn-accion export-estatico" id="btnExportarEstatico">📌 Exportar copia para lectores</button>
-  <button class="btn-accion" onclick="window.print()">🖨️ Imprimir</button>
 </div>
 
 <div class="nota-estatica" id="notaEstatica"></div>
@@ -1269,7 +1267,7 @@ function iniciar(){
     document.getElementById('notaEstatica').textContent =
       '📌 Copia estática exportada el ' + (FECHA_EXPORTACION||'') + '. Los filtros, gráficos y el detalle por clic siguen siendo interactivos, pero los datos no se actualizan: no está conectada en vivo.';
     document.getElementById('btnActualizar').style.display = 'none';
-    document.getElementById('btnExportarEstatico').style.display = 'none';
+    var bEE = document.getElementById('btnExportarEstatico'); if (bEE) bEE.style.display = 'none';
     prepararFiltros();
     aplicarFiltrosYRenderizar();
   } else {
@@ -2549,7 +2547,7 @@ document.getElementById('btnExcel').addEventListener('click', function(){
 });
 
 // ---------- Exportar copia estática dinámica (para lectores, sin conexión al Sheet) ----------
-document.getElementById('btnExportarEstatico').addEventListener('click', function(){
+(document.getElementById('btnExportarEstatico') || document.createElement('button')).addEventListener('click', function(){
   if (!registros.length){ mostrarToast('Espera a que carguen los datos primero','error'); return; }
   // La copia se toma del DOM: cerramos y vaciamos la ventana emergente para no congelarla dentro.
   cerrarModal();
