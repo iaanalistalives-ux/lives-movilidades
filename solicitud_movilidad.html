@@ -212,18 +212,26 @@ html.lsDecide{background:#F1F6F4}
   html[data-tema="oscuro"] .vent-caja, html[data-tema="oscuro"] .vent-caja iframe{background:#0A1C19;}
   /* PC (1000 px o más): formulario a la izquierda; solicitudes en tarjetas, con filtros, a la derecha. En celular queda en una columna, como antes. */
   @media (min-width:1000px){
-    .contenedor{max-width:1440px; display:grid; grid-template-columns:minmax(400px,480px) 1fr; gap:22px; align-items:start;}
+    /* La página queda fija al alto de la ventana (sin barra propia); cada columna se desplaza por dentro si hace falta. */
+    html, body{height:100%;}
+    body{min-height:0; display:flex; flex-direction:column; overflow:hidden;}
+    body > *{flex:none;}
+    .contenedor{flex:1 1 auto; min-height:0; width:100%; max-width:1440px; margin:12px auto; display:grid; grid-template-columns:minmax(400px,480px) 1fr; grid-template-rows:minmax(0,1fr); gap:22px; align-items:stretch;}
+    .col-form{min-height:0; overflow-y:auto; overscroll-behavior:contain; border-radius:12px; padding-right:4px;}
+    footer{display:none;}
     .tarjeta-consulta{margin-top:0;}
     .solo-pc{display:flex !important;}
     .resultados{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px;}
     .resultados .item-consulta{margin-bottom:0; display:flex; flex-direction:column;}
     .resultados .item-consulta .ver-detalle{margin-top:auto; padding-top:6px;}
     .resultados .sin-res{grid-column:1/-1;}
-    .col-lista{position:sticky; top:12px; height:calc(100vh - 24px); display:flex; flex-direction:column; border-radius:12px;}
+    .col-lista{min-height:0; height:100%; display:flex; flex-direction:column; border-radius:12px; overflow-y:auto; overscroll-behavior:contain;}
+    .col-lista .tarjeta-dash{margin-bottom:14px;}
+    .col-lista .tarjeta-consulta{margin-top:0;}
     .col-lista .tarjeta-dash{flex:none;}
     .col-lista .tarjeta-consulta{flex:1; min-height:0; display:flex; flex-direction:column;}
     .col-lista .tarjeta-consulta > *{flex:none;}
-    .col-lista .tarjeta-consulta > .resultados{flex:1; min-height:120px; max-height:none; align-content:start;}
+    .col-lista .tarjeta-consulta > .resultados{flex:1; min-height:180px; max-height:none; align-content:start;}
   }
   .tarjeta-consulta{margin-top:18px;}
   .tarjeta-consulta h3{color:var(--petroleo); font-size:16px; margin-bottom:4px;}
