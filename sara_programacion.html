@@ -685,6 +685,21 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   body.solo-ver .tabla-cont tr.e-no-entregado td:nth-child(2){border-left-color:#DC2626;}
   body.solo-ver .tabla-cont tr.e-cancelado td:nth-child(2){border-left-color:#4B5563;}
 
+  /* Espera con la marca LIVES: al abrir ocupa la pantalla; al recargar, el lugar de la tabla */
+  #esperaLives{display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:50vh; text-align:center;}
+  body.esperando #esperaLives{display:flex;}
+  body.esperando #esperaLives.completa{position:fixed; inset:0; z-index:2147482000; min-height:0; background:#F1F6F4;}
+  body.esperando .tabla-cont, body.esperando #resumen, body.esperando .flecha-scroll{display:none !important;}
+  body.esperando #lsFrToast:not(.err):not(.cons){visibility:hidden;}
+  #esperaLives img{height:34px; opacity:.82;}
+  #esperaLives .giro{width:38px; height:38px; border-radius:50%; border:3.5px solid #DCE5E2; border-top-color:#0F7A5A; animation:lsGiro .9s linear infinite;}
+  #esperaLives b{font:700 16px Calibri,Arial,sans-serif; color:#0E3B36;}
+  html[data-tema="oscuro"] #esperaLives.completa{background:#0A1C19 !important;}
+  html[data-tema="oscuro"] #esperaLives b{color:#E3ECE9 !important;}
+  html[data-tema="oscuro"] #esperaLives .giro{border-color:#28463F !important; border-top-color:#34C08F !important;}
+  html[data-tema="oscuro"] #esperaLives img{filter:invert(1) !important; opacity:.9 !important;}
+  @media print{#esperaLives{display:none !important;}}
+
   .chk{width:17px; height:17px; cursor:pointer; accent-color:var(--esmeralda);}
   .chk:disabled{cursor:not-allowed;}
   .badge{display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; white-space:nowrap;}
@@ -850,13 +865,21 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
 <div class="tabla-wrap">
   <button type="button" class="flecha-scroll izq oculta" id="flechaIzq" title="Deslizar a la izquierda">‹</button>
   <button type="button" class="flecha-scroll der" id="flechaDer" title="Deslizar a la derecha">›</button>
-  <div class="tabla-cont" id="tablaCont">
+  <div id="esperaLives" class="completa" role="status" aria-live="polite"><img alt="LIVES"><div class="giro" aria-hidden="true"></div><b>Cargando datos…</b></div>
+<script>
+// Mismo aspecto que lives-cargando: toma de ahí el logo
+(function(){ var m = /data:image\/png;base64,[A-Za-z0-9+\/=]+/.exec((document.getElementById('lsCargaJs')||{}).textContent||'');
+  var im = document.querySelector('#esperaLives img'); if (m) im.src = m[0]; else im.remove();
+  document.body.classList.add('esperando'); })();
+</script>
+<div class="tabla-cont" id="tablaCont">
   <table>
     <thead>
       <tr>
         <th><input type="checkbox" class="chk" id="chkTodos" title="Seleccionar visibles"></th>
         <th>ID</th>
         <th>Acciones</th>
+        <th>Estado</th>
         <th>Fecha / Hora solicitud</th>
         <th>Fecha necesaria</th>
         <th>Comentarios</th>
@@ -869,7 +892,6 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
         <th>Cant / Peso</th>
         <th title="Distrito del punto externo; en traslados, el de llegada">Distrito</th>
         <th>Zona</th>
-        <th>Estado</th>
         <th>Chofer</th>
         <th>H. Programación</th>
         <th>H. Llegada</th>
@@ -878,7 +900,6 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
       </tr>
     </thead>
     <tbody id="cuerpo">
-      <tr><td colspan="19" class="cargando">Cargando solicitudes...</td></tr>
     </tbody>
   </table>
   </div>
@@ -1061,12 +1082,20 @@ function procesarChoferes(json){
 window.procesarChoferes = procesarChoferes;
 
 // ---------- Cargar SOLICITUDES ----------
+function finEspera(){
+  document.body.classList.remove('esperando');
+  document.getElementById('esperaLives').classList.remove('completa');
+  if (typeof actualizarFlechasTabla === 'function') actualizarFlechasTabla();
+}
+setTimeout(function(){ document.getElementById('esperaLives').classList.remove('completa'); }, 15000);
 function cargarSolicitudes(){
-  document.getElementById('cuerpo').innerHTML = '<tr><td colspan="19" class="cargando">Cargando solicitudes...</td></tr>';
+  document.body.classList.add('esperando');
   leerTodo('mov_solicitudes', 'num.asc').then(function(lista){
     procesarSolicitudes({ filas: lista.map(filaSolicitud) });
+    finEspera();
   }).catch(function(e){
-    document.getElementById('cuerpo').innerHTML='<tr><td colspan="19" class="vacio">' + esc(e.message) +
+    finEspera();
+    document.getElementById('cuerpo').innerHTML='<tr><td colspan="21" class="vacio">' + esc(e.message) +
       ' <button type="button" onclick="cargarSolicitudes()">Reintentar</button></td></tr>';
   });
 }
@@ -1220,7 +1249,7 @@ function render(){
   var lista = ordenar(solicitudes.filter(pasaFiltros));
   var cuerpo = document.getElementById('cuerpo');
   if (!lista.length){
-    cuerpo.innerHTML = '<tr><td colspan="19" class="vacio">No hay solicitudes con estos filtros.</td></tr>';
+    cuerpo.innerHTML = '<tr><td colspan="21" class="vacio">No hay solicitudes con estos filtros.</td></tr>';
     actualizarResumen(); actualizarBarra(); return;
   }
   var html = '';
@@ -1262,6 +1291,7 @@ function render(){
           : '')+'</td>'
       + '<td class="id-col">'+o.id+'</td>'
       + '<td style="white-space:nowrap">'+accionesFila+'</td>'
+      + '<td>'+badgeEstado(o.estado)+(o.reprogramado==='SI'?' <span class="badge b-reprog" title="Esta solicitud fue reprogramada: cambió una fecha ya asignada">🔁 REPROGRAMADO</span>':'')+(o.motivo?'<br><span style="font-size:11px;color:#991B1B">'+o.motivo+'</span>':'')+(o.estado==='CANCELADO'?'<br><span style="font-size:11px;color:#6B7280">'+o.hcancelacion+(o.motivocancelacion?' · '+o.motivocancelacion:'')+'</span>':'')+'</td>'
       + '<td class="fh">'+o.fecha
         +(o.fuerahorario==='SI'?'<br><span class="badge b-fh" title="Se solicitó después de las 4:00pm">⏰ FUERA DE HORARIO</span>':'')
         +(o.estado==='PENDIENTE' && esDeOtroDia(o.fecha)?'<br><span class="badge b-arrastrada'+(diasDesde(o.fecha)>7?'':' reciente')+'" title="Sigue sin programarse desde que se solicitó">⏳ PENDIENTE DESDE '+haceDias(diasDesde(o.fecha)).toUpperCase()+'</span>':'')
@@ -1279,7 +1309,6 @@ function render(){
       + '<td>'+cantPeso+'</td>'
       + '<td>'+o.distrito+'</td>'
       + '<td><span class="badge b-zona">'+o.zona+'</span></td>'
-      + '<td>'+badgeEstado(o.estado)+(o.reprogramado==='SI'?' <span class="badge b-reprog" title="Esta solicitud fue reprogramada: cambió una fecha ya asignada">🔁 REPROGRAMADO</span>':'')+(o.motivo?'<br><span style="font-size:11px;color:#991B1B">'+o.motivo+'</span>':'')+(o.estado==='CANCELADO'?'<br><span style="font-size:11px;color:#6B7280">'+o.hcancelacion+(o.motivocancelacion?' · '+o.motivocancelacion:'')+'</span>':'')+'</td>'
       + '<td>'+(o.chofer||'—')+'</td>'
       + '<td class="fh">'+(o.hprog||'—')+'</td>'
       + '<td class="fh">'+(o.hllegada||'—')+'</td>'
