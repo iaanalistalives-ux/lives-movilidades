@@ -629,6 +629,13 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   }
   .btn-zona{padding:7px 13px; border:1.5px solid var(--borde); border-radius:20px; background:#fff; font-size:12px; font-weight:600; color:var(--gris); cursor:pointer;}
   .btn-zona.activo{background:var(--petroleo); color:#fff; border-color:var(--petroleo);}
+  .btn-estado{display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1.5px solid #D1DAD7; border-radius:20px; background:#fff; font-size:12px; font-weight:600; color:#374151; cursor:pointer; white-space:nowrap;}
+  .btn-estado::before{content:''; width:9px; height:9px; border-radius:50%; background:var(--ce);}
+  .btn-estado b{font-weight:700; opacity:.7;}
+  .btn-estado:hover{border-color:var(--ce);}
+  .btn-estado.activo{background:#0E3B36; border-color:#0E3B36; color:#fff;}
+  .btn-estado.activo b{opacity:1;}
+  #chipsEstado{flex-wrap:wrap;}
   .toggle-urg{padding:7px 13px; border:1.5px solid var(--alerta); border-radius:20px; background:#fff; font-size:12px; font-weight:600; color:var(--alerta); cursor:pointer;}
   .toggle-urg.activo{background:var(--alerta); color:#fff;}
   .toggle-reprog{padding:7px 13px; border:1.5px solid var(--monetario); border-radius:20px; background:#fff; font-size:12px; font-weight:600; color:#92400E; cursor:pointer;}
@@ -810,6 +817,16 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
 </header>
 
 <div class="barra">
+  <div class="grupo-filtro" id="chipsEstado">
+    <label>Estado:</label>
+    <span class="btn-estado activo" data-estado="PENDIENTE" style="--ce:#F59E0B" role="button" tabindex="0">Pendientes <b></b></span>
+    <span class="btn-estado" data-estado="PROGRAMADO" style="--ce:#2F6FB5" role="button" tabindex="0">Programados <b></b></span>
+    <span class="btn-estado" data-estado="EN_ESPERA" style="--ce:#8E44AD" role="button" tabindex="0">En espera <b></b></span>
+    <span class="btn-estado" data-estado="ENTREGADO" style="--ce:#10B981" role="button" tabindex="0">Entregados <b></b></span>
+    <span class="btn-estado" data-estado="NO ENTREGADO" style="--ce:#DC2626" role="button" tabindex="0">No entregados <b></b></span>
+    <span class="btn-estado" data-estado="CANCELADO" style="--ce:#4B5563" role="button" tabindex="0">Cancelados <b></b></span>
+    <span class="btn-estado" data-estado="TODOS" style="--ce:#0E3B36" role="button" tabindex="0">Todos <b></b></span>
+  </div>
   <div class="grupo-filtro">
     <label>Zona:</label>
     <span class="btn-zona activo" data-zona="">Todas</span>
@@ -822,16 +839,6 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   <span class="toggle-reprog" id="toggleReprog">Solo reprogramados</span>
   <span class="toggle-fh" id="toggleFH">Fuera de horario</span>
   <div class="grupo-filtro">
-    <label>Estado:</label>
-    <select id="filtroEstado">
-      <option value="PENDIENTE">Pendientes</option>
-      <option value="PROGRAMADO">Programados</option>
-      <option value="EN_ESPERA">En espera</option>
-      <option value="CANCELADO">Canceladas</option>
-      <option value="TODOS">Todos</option>
-    </select>
-  </div>
-  <div class="grupo-filtro">
     <label>Tipo:</label>
     <select id="filtroTipo">
       <option value="">Todos</option>
@@ -842,7 +849,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   </div>
   <div class="grupo-filtro">
     <label>Chofer:</label>
-    <select id="filtroChofer"><option value="">Todos</option></select>
+    <select id="filtroChofer" style="max-width:150px"><option value="">Todos</option></select>
   </div>
   <div class="grupo-filtro">
     <label>Necesitan para:</label>
@@ -1175,8 +1182,19 @@ function diasDesde(str){
 function haceDias(n){ return n === 1 ? 'ayer' : 'hace ' + n + ' días'; }
 function fechaDMA(v){ var m = String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : String(v||''); }
 
+// Cantidad de cada estado con los demás filtros puestos
+function contarEstados(){
+  var n = {}, tot = 0;
+  solicitudes.forEach(function(o){ if (pasaOtros(o)){ n[o.estado] = (n[o.estado]||0)+1; tot++; } });
+  document.querySelectorAll('.btn-estado').forEach(function(b){
+    var e = b.getAttribute('data-estado');
+    b.querySelector('b').textContent = (e==='TODOS' ? tot : (n[e]||0)).toLocaleString('en-US');
+  });
+}
 function pasaFiltros(o){
-  if (filtro.estado !== 'TODOS' && o.estado !== filtro.estado) return false;
+  return (filtro.estado === 'TODOS' || o.estado === filtro.estado) && pasaOtros(o);
+}
+function pasaOtros(o){
   if (filtro.zona && o.zona !== filtro.zona) return false;
   if (filtro.urg && o.prioridad !== 'SI') return false;
   if (filtro.reprog && o.reprogramado !== 'SI') return false;
@@ -1246,6 +1264,7 @@ function avisoViaje(lista){
 }
 
 function render(){
+  contarEstados();
   var lista = ordenar(solicitudes.filter(pasaFiltros));
   var cuerpo = document.getElementById('cuerpo');
   if (!lista.length){
@@ -1583,7 +1602,14 @@ document.getElementById('toggleReprog').addEventListener('click', function(){
 document.getElementById('toggleFH').addEventListener('click', function(){
   filtro.fh = !filtro.fh; this.classList.toggle('activo', filtro.fh); render();
 });
-document.getElementById('filtroEstado').addEventListener('change', function(){ filtro.estado=this.value; render(); });
+document.querySelectorAll('.btn-estado').forEach(function(b){
+  function elegir(){
+    document.querySelectorAll('.btn-estado').forEach(function(x){ x.classList.toggle('activo', x===b); });
+    filtro.estado = b.getAttribute('data-estado'); render();
+  }
+  b.addEventListener('click', elegir);
+  b.addEventListener('keydown', function(e){ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); elegir(); } });
+});
 document.getElementById('filtroTipo').addEventListener('change', function(){ filtro.tipo=this.value; render(); });
 document.getElementById('filtroChofer').addEventListener('change', function(){ filtro.chofer=this.value; render(); });
 document.getElementById('filtroFechaNecesaria').addEventListener('change', function(){ filtro.fechanecesaria=this.value; render(); });
