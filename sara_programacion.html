@@ -658,13 +658,32 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .flecha-scroll.der{right:6px;}
   .flecha-scroll.oculta{opacity:0; pointer-events:none;}
   .aviso-arrastre{padding:0 22px; margin:-4px 0 8px; font-size:11.5px; color:var(--gris);}
-  table{width:100%; border-collapse:collapse; background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 1px 4px rgba(14,59,54,.06); font-size:13px;}
-  thead th{background:var(--petroleo); color:#fff; padding:10px 8px; text-align:left; font-weight:600; white-space:nowrap; font-size:12px;}
-  tbody td{padding:9px 8px; border-bottom:1px solid var(--gris-claro); vertical-align:middle;}
-  tbody tr:hover{background:#F9FEFB;}
-  tr.sel{background:#ECFDF5 !important;}
-  tr.bloqueado{opacity:.55;}
-  tr.programado{background:#FafafA;}
+  /* 02/12/2026: cada solicitud es una tarjeta separada, con franja de color según su estado */
+  .tabla-cont table{width:100%; border-collapse:separate; border-spacing:0 8px; font-size:13px;}
+  .tabla-cont thead th{background:var(--petroleo); color:#fff; padding:11px 9px; text-align:left; font-weight:600; white-space:nowrap; font-size:12px;}
+  .tabla-cont thead th:first-child{border-radius:10px 0 0 10px;}
+  .tabla-cont thead th:last-child{border-radius:0 10px 10px 0;}
+  .tabla-cont tbody td{padding:11px 9px; background:#fff; border-top:1px solid #C9DAD4; border-bottom:1px solid #C9DAD4; vertical-align:middle;}
+  .tabla-cont tbody td:first-child{border-left:6px solid #9CA3AF; border-radius:10px 0 0 10px;}
+  .tabla-cont tbody td:last-child{border-right:1px solid #C9DAD4; border-radius:0 10px 10px 0;}
+  .tabla-cont tbody td.id-col{font-size:13.5px;}
+  .tabla-cont tr.e-pendiente td:first-child{border-left-color:#F59E0B;}
+  .tabla-cont tr.e-programado td:first-child{border-left-color:#2F6FB5;}
+  .tabla-cont tr.e-en-espera td:first-child{border-left-color:#8E44AD;}
+  .tabla-cont tr.e-entregado td:first-child{border-left-color:#10B981;}
+  .tabla-cont tr.e-no-entregado td:first-child{border-left-color:#DC2626;}
+  .tabla-cont tr.e-cancelado td:first-child{border-left-color:#4B5563;}
+  .tabla-cont tbody tr[data-id]:hover td{background:#EEF7F3; border-top-color:#0F7A5A; border-bottom-color:#0F7A5A;}
+  .tabla-cont tbody tr.sel td{background:#D9F5E8; border-top-color:#0F7A5A; border-bottom-color:#0F7A5A;}
+  /* quien solo consulta no ve la casilla: la franja pasa a la columna ID */
+  body.solo-ver .tabla-cont thead th:nth-child(2){border-radius:10px 0 0 10px;}
+  body.solo-ver .tabla-cont tbody td:nth-child(2){border-left:6px solid #9CA3AF; border-radius:10px 0 0 10px;}
+  body.solo-ver .tabla-cont tr.e-pendiente td:nth-child(2){border-left-color:#F59E0B;}
+  body.solo-ver .tabla-cont tr.e-programado td:nth-child(2){border-left-color:#2F6FB5;}
+  body.solo-ver .tabla-cont tr.e-en-espera td:nth-child(2){border-left-color:#8E44AD;}
+  body.solo-ver .tabla-cont tr.e-entregado td:nth-child(2){border-left-color:#10B981;}
+  body.solo-ver .tabla-cont tr.e-no-entregado td:nth-child(2){border-left-color:#DC2626;}
+  body.solo-ver .tabla-cont tr.e-cancelado td:nth-child(2){border-left-color:#4B5563;}
 
   .chk{width:17px; height:17px; cursor:pointer; accent-color:var(--esmeralda);}
   .chk:disabled{cursor:not-allowed;}
@@ -1178,7 +1197,7 @@ function render(){
     var checkable = esPend;
     var clases = [];
     if (seleccion[o.id]) clases.push('sel');
-    if (o.estado==='PROGRAMADO') clases.push('programado');
+    clases.push('e-'+String(o.estado||'').toLowerCase().replace(/[^a-z]+/g,'-'));
     var cantPeso = o.tipo==='CARGA' ? (o.peso? o.peso+' kg':'—') : (o.cantidad? o.cantidad+' und':'—');
     var badgeServ = o.servicio==='RECOJO'
         ? '<span class="badge b-recojo">RECOJO</span>'

@@ -235,6 +235,53 @@ html.lsDecide{background:#F1F6F4}
   .toast.aviso{display:block; background:#92400E; color:#fff;}
   .gps-nota{font-size:11px; color:var(--gris); text-align:center; margin-top:6px;}
   footer{text-align:center; color:var(--gris); font-size:11px; padding:16px;}
+  /* 02/12/2026 · Vista de PC (1000 px o más y con mouse): solo para ver. En celular o equipo táctil nada cambia. */
+  #pcVista{display:none;}
+  html.pcVer .contenedor, html.pcVer .contenedor ~ footer{display:none;}
+  html.pcVer body{padding-bottom:0;}
+  html.pcVer #pcVista{display:grid; grid-template-columns:290px minmax(0,1fr); gap:20px; padding:18px 22px 24px; align-items:start;}
+  #pcPanel{position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto; background:#fff; border:1px solid #DCE5E2; border-radius:14px; padding:16px; box-shadow:0 2px 8px rgba(14,59,54,.08);}
+  #pcPanel h2{font-size:12px; font-weight:700; color:var(--gris); margin:0 0 8px;}
+  #pcPanel h2:not(:first-child){margin-top:18px;}
+  .pcOp{width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; padding:9px 11px; margin-bottom:5px; border:1px solid #DCE5E2; border-radius:9px; background:#fff; color:#0E3B36; font-size:13.5px; font-weight:600; cursor:pointer;}
+  .pcOp:hover{border-color:#0F7A5A;}
+  .pcOp.act{background:#0E3B36; border-color:#0E3B36; color:#fff;}
+  .pcOp .n{flex:none; min-width:26px; padding:1px 8px; border-radius:10px; background:#E6EEEB; color:#0E3B36; font-size:12px; font-weight:700; text-align:center;}
+  .pcOp.sin:not(.act){color:#6B7280;}
+  .pcJor{font-size:13px; color:#374151; line-height:1.7;}
+  .pcJor b{color:#0E3B36;}
+  #pcRes{font-size:14px; color:#374151; margin:2px 2px 14px;}
+  #pcRes b{color:#0E3B36;}
+  #pcRes .viejas{color:#92400E;}
+  #pcLista{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:14px;}
+  .pcT{display:flex; flex-direction:column; background:#fff; border:1px solid #DCE5E2; border-left:5px solid #2F6FB5; border-radius:12px; padding:15px; box-shadow:0 2px 8px rgba(14,59,54,.07); min-width:0; overflow-wrap:anywhere;}
+  .pcT.esp{border-left-color:#F59E0B;} .pcT.ok{border-left-color:#10B981;} .pcT.no{border-left-color:#DC2626;}
+  .pcT .arr{display:flex; justify-content:space-between; gap:8px; align-items:flex-start; margin-bottom:8px;}
+  .pcT .id{font-weight:800; color:#0E3B36; font-size:15px; white-space:nowrap;}
+  .pcT .ets{display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end;}
+  .pcT .et{font-size:11px; font-weight:700; padding:3px 9px; border-radius:12px; background:#0E3B36; color:#fff;}
+  .pcT .et.recojo{background:#B45309;} .pcT .et.traslado{background:#6D28D9;} .pcT .et.urg{background:#DC2626;}
+  .pcT .et.zona{background:#E6EEEB; color:#0E3B36;}
+  .pcT .acc{font-size:12px; font-weight:700; color:#0F7A5A;}
+  .pcT .dest{font-size:17px; font-weight:700; color:#111827; line-height:1.3;}
+  .pcT .dist{font-size:13px; color:#6B7280; margin-bottom:8px;}
+  .pcT .dat{font-size:13px; color:#374151; line-height:1.65;}
+  .pcT .dat b{color:#0E3B36;}
+  .pcT .com{background:#F3F4F6; border-radius:7px; padding:8px 10px; font-size:12.5px; color:#4B5563; margin-top:8px;}
+  .pcT .pie{margin-top:auto; padding-top:12px;}
+  .pcT .est{padding:8px 10px; border-radius:8px; font-size:13px; font-weight:700; background:#DBEAFE; color:#1E40AF;}
+  .pcT.esp .est{background:#FEF3C7; color:#92400E;} .pcT.ok .est{background:#D1FAE5; color:#065F46;} .pcT.no .est{background:#FEE2E2; color:#991B1B;}
+  .pcT .est small{display:block; font-size:12.5px; font-weight:600;}
+  .pcT .fots{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .pcT .fots button{padding:0; border:1px solid #DCE5E2; border-radius:8px; background:none; cursor:pointer; line-height:0;}
+  .pcT .fots img{width:58px; height:58px; object-fit:cover; border-radius:7px;}
+  .pcT .mapa{display:inline-block; margin-top:8px; font-size:12.5px; font-weight:700; color:#0F7A5A;}
+  .pcVacio{grid-column:1/-1; background:#fff; border:1px solid #DCE5E2; border-radius:12px; padding:44px 20px; text-align:center; color:#6B7280; font-size:14px;}
+  .pcVacio button{margin-top:12px; padding:9px 16px; border:none; border-radius:8px; background:#0F7A5A; color:#fff; font-weight:700; cursor:pointer;}
+  #pcFoto{position:fixed; inset:0; background:rgba(14,59,54,.75); display:none; align-items:center; justify-content:center; z-index:300; padding:24px;}
+  #pcFoto.visible{display:flex;}
+  #pcFoto img{max-width:92vw; max-height:86vh; border-radius:10px;}
+  #pcFoto button{position:absolute; top:16px; right:20px; padding:9px 16px; border:none; border-radius:8px; background:#fff; color:#0E3B36; font-weight:700; cursor:pointer;}
 </style>
 </head>
 <body>
@@ -258,6 +305,12 @@ html.lsDecide{background:#F1F6F4}
   <div class="resumen" id="resumen"></div>
   <div id="lista"></div>
 </div>
+
+<div id="pcVista">
+  <aside id="pcPanel"></aside>
+  <main><div id="pcRes"></div><div id="pcLista"></div></main>
+</div>
+<div id="pcFoto" role="dialog" aria-label="Foto de la entrega"><button type="button">✕ Cerrar</button><img alt="Foto de la entrega"></div>
 
 <div class="toast" id="toast"></div>
 <footer>LIVES · Sistema de Movilidades · Uso interno</footer>
@@ -817,7 +870,136 @@ function mostrarToast(msg, tipo){
 }
 
 // Init
-cargarChoferes();
+// ---------- Vista de PC (02/12/2026): solo lectura. Solo con 1000 px o más Y mouse; el celular sigue igual. ----------
+(function(){
+  var mq = window.matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)');
+  var CLAVE = 'lives_chofer_pc', sel = '', est = '', filas = [], otras = [], bit = [], choferes = [];
+  var cargado = false, pidiendo = false, celularListo = false, firma = '';
+  try{ sel = localStorage.getItem(CLAVE) || ''; }catch(e){}
+  function $(i){ return document.getElementById(i); }
+  function e(t){ return String(t==null?'':t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function hoy(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+  function hora(t){ return t ? new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t)) : ''; }
+  function fecha(t){ var m=String(t||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : ''; }
+  function foto(r){ r=String(r||''); return /^https?:/i.test(r) ? r : SB_URL+'/storage/v1/object/public/movilidades/'+r; }
+  function leer(q){
+    var todo = [];
+    function pag(off){
+      return fetch(SB_URL+'/rest/v1/'+q+'&limit=1000&offset='+off, {cache:'no-store', headers:{apikey:SB_KEY}}).then(function(r){
+        if(!r.ok) throw new Error('Error '+r.status);
+        return r.json();
+      }).then(function(j){ todo = todo.concat(j); return j.length===1000 ? pag(off+1000) : todo; });
+    }
+    return pag(0);
+  }
+  function grupo(o){ return o.estado==='EN_ESPERA' ? 'esp' : o.estado==='ENTREGADO' ? 'ok' : o.estado==='NO ENTREGADO' ? 'no' : 'por'; }
+  function mio(nombre){ return !sel || normalizar(nombre)===normalizar(sel); }
+  function cargar(){
+    if(pidiendo) return; pidiendo = true;
+    if(!cargado) $('pcLista').innerHTML = '<div class="pcVacio">Cargando entregas…</div>';
+    var h = hoy(), ini = encodeURIComponent(h+'T00:00:00-05:00'), fin = encodeURIComponent(h+'T23:59:59.999-05:00');
+    Promise.all([
+      rpc('mov_choferes_app', {}),
+      leer('mov_solicitudes?select=*&or=(and(estado.eq.PROGRAMADO,fecha_programada.eq.'+h+'),estado.eq.EN_ESPERA,and(estado.in.(ENTREGADO,"NO ENTREGADO"),fecha_hora_entrega.gte.'+ini+',fecha_hora_entrega.lte.'+fin+'))&order=num.asc'),
+      leer('mov_solicitudes?select=chofer_asignado,fecha_programada&estado=eq.PROGRAMADO&fecha_programada=neq.'+h+'&order=num.asc'),
+      leer('mov_bitacora?select=*&fecha=eq.'+h+'&order=hora.asc')
+    ]).then(function(r){
+      pidiendo = false; cargado = true;
+      var f = h+JSON.stringify(r);
+      if(f===firma) return;                       // sin cambios: no se redibuja
+      firma = f;
+      choferes = (r[0]||[]).map(function(c){ return c.nombre; }); filas = r[1]; otras = r[2]; bit = r[3];
+      filas.forEach(function(o){                  // chofer desactivado que todavía tiene algo hoy
+        var n = o.chofer_asignado;
+        if(n && !choferes.some(function(c){ return normalizar(c)===normalizar(n); })) choferes.push(n);
+      });
+      if(sel && !choferes.some(function(c){ return normalizar(c)===normalizar(sel); })) sel = '';
+      pintar();
+    }).catch(function(){
+      pidiendo = false;
+      if(!cargado){
+        $('pcLista').innerHTML = '<div class="pcVacio">No se pudo cargar la información.<br><button type="button">Reintentar</button></div>';
+        $('pcLista').querySelector('button').onclick = cargar;
+      }
+    });
+  }
+  function opcion(tipo, val, txt, n){
+    return '<button type="button" class="pcOp'+((tipo==='c'?sel:est)===val?' act':'')+(n?'':' sin')+'" data-t="'+tipo+'" data-v="'+e(val)+'"><span>'+e(txt)+'</span><span class="n">'+n+'</span></button>';
+  }
+  function base(b){ return b==='OTRO' ? 'otro punto' : (TEXTO_BASE[b]||b||''); }
+  function marca(ch, ev){
+    var b = bit.filter(function(x){ return normalizar(x.chofer)===normalizar(ch) && x.evento===ev; })[0];
+    if(!b) return 'sin marcar';
+    return e(base(b.base)) + (b.hora ? ' · '+e(/T/.test(b.hora) ? hora(b.hora) : String(b.hora).slice(0,5)) : '');
+  }
+  function pintar(){
+    var delCh = filas.filter(function(o){ return mio(o.chofer_asignado); });
+    function cuenta(g){ return delCh.filter(function(o){ return grupo(o)===g; }).length; }
+    var p = '<h2>Chofer (entregas de hoy)</h2>' + opcion('c','','Todos los choferes',filas.length);
+    choferes.forEach(function(c){ p += opcion('c',c,c,filas.filter(function(o){ return normalizar(o.chofer_asignado)===normalizar(c); }).length); });
+    p += '<h2>Estado</h2>' + opcion('e','','Todas',delCh.length) + opcion('e','por','Por visitar',cuenta('por')) + opcion('e','esp','En el punto',cuenta('esp'))
+       + opcion('e','ok','Entregadas hoy',cuenta('ok')) + opcion('e','no','No entregadas hoy',cuenta('no'));
+    if(sel) p += '<h2>Jornada de hoy</h2><div class="pcJor"><b>Salida:</b> '+marca(sel,'SALIDA_BASE')+'<br><b>Llegada:</b> '+marca(sel,'LLEGADA_BASE')+'</div>';
+    var y = $('pcPanel').scrollTop; $('pcPanel').innerHTML = p; $('pcPanel').scrollTop = y;
+
+    var h = hoy(), ot = otras.filter(function(o){ return mio(o.chofer_asignado); });
+    var viejas = ot.filter(function(o){ return o.fecha_programada < h; }).length, fut = ot.length - viejas;
+    $('pcRes').innerHTML = '<b>'+e(sel||'Todos los choferes')+'</b> · <b>'+delCh.length+'</b> '+(delCh.length===1?'entrega':'entregas')
+      + (viejas ? ' · <span class="viejas"><b>'+viejas.toLocaleString('en-US')+'</b> programadas de días anteriores sin cerrar (no salen aquí)</span>' : '')
+      + (fut ? ' · <b>'+fut+'</b> programadas para después' : '');
+
+    var ord = {esp:0, por:1, no:2, ok:3};
+    var ver = delCh.filter(function(o){ return !est || grupo(o)===est; }).sort(function(a,b){
+      return ord[grupo(a)]-ord[grupo(b)] || (a.prioridad==='SI'?0:1)-(b.prioridad==='SI'?0:1) || String(a.zona||'').localeCompare(String(b.zona||'')) || a.num-b.num;
+    });
+    $('pcLista').innerHTML = ver.length ? ver.map(tarjeta).join('') : '<div class="pcVacio">No hay entregas con esta selección.</div>';
+  }
+  function tarjeta(o){
+    var g = grupo(o), sv = String(o.tipo_servicio||'ENVIO').toUpperCase();
+    var cant = String(o.tipo||'').toUpperCase()==='CARGA' ? (o.peso_aprox_kg?o.peso_aprox_kg+' kg':'—') : (o.cantidad_und?o.cantidad_und+' und':'—');
+    var acc = sv==='TRASLADO' ? 'Traslado entre dos puntos' : sv==='RECOJO' ? 'Recoger en' : 'Entregar en';
+    var dest = sv==='TRASLADO' ? o.origen+' → '+o.destino : o.destino;
+    var okTxt = sv==='RECOJO' ? 'Recogido' : sv==='TRASLADO' ? 'Traslado hecho' : 'Entregado';
+    var estado = g==='por' ? 'Por visitar' : g==='esp' ? 'En el punto, falta cerrar' : g==='ok' ? '✓ '+okTxt : 'No se pudo';
+    var det = [];
+    if(o.fecha_hora_llegada) det.push('Llegó: '+hora(o.fecha_hora_llegada));
+    if(o.fecha_hora_entrega && (g==='ok'||g==='no')) det.push('Cerró: '+hora(o.fecha_hora_entrega));
+    if(g==='no' && o.motivo_no_entrega) det.push('Motivo: '+o.motivo_no_entrega);
+    if(o.fecha_programada && o.fecha_programada!==hoy()) det.push('Programada: '+fecha(o.fecha_programada));
+    var ub = o.ubicacion_entrega || o.ubicacion_llegada || '';
+    return '<div class="pcT '+g+'"><div class="arr"><span class="id">'+e(o.id)+'</span><span class="ets"><span class="et '+sv.toLowerCase().replace(/[^a-z]/g,'')+'">'+(sv==='ENVIO'?'ENVÍO':e(sv))+'</span>'
+      + (o.prioridad==='SI'?'<span class="et urg">URGENTE</span>':'') + (o.zona?'<span class="et zona">'+e(o.zona)+'</span>':'') + '</span></div>'
+      + '<div class="acc">'+acc+'</div><div class="dest">'+e(dest)+'</div><div class="dist">'+e(o.distrito)+(sv==='RECOJO'?' · luego llevar a '+e(o.origen):'')+'</div>'
+      + '<div class="dat">'+(sel?'':'<b>Chofer:</b> '+e(o.chofer_asignado)+'<br>')+'<b>Tipo:</b> '+e(o.tipo)+' · '+e(cant)+'<br><b>Área:</b> '+e(o.area_solicitante)
+      + (o.fecha_necesidad?'<br><b>Se necesita para:</b> '+fecha(o.fecha_necesidad):'')+'</div>'
+      + (o.comentarios?'<div class="com">'+e(o.comentarios)+'</div>':'')
+      + '<div class="pie"><div class="est">'+estado+det.map(function(d){ return '<small>'+e(d)+'</small>'; }).join('')+'</div>'
+      + ((o.fotos||[]).length?'<div class="fots">'+o.fotos.map(function(f){ return '<button type="button" data-foto="'+e(foto(f))+'" title="Ver foto"><img loading="lazy" alt="Foto" src="'+e(foto(f))+'"></button>'; }).join('')+'</div>':'')
+      + (/^https:\/\//.test(ub)?'<a class="mapa" target="_blank" rel="noopener" href="'+e(ub)+'">Ver ubicación en el mapa</a>':'')
+      + '</div></div>';
+  }
+  $('pcPanel').addEventListener('click', function(ev){
+    var b = ev.target.closest('.pcOp'); if(!b) return;
+    if(b.dataset.t==='c'){ sel = b.dataset.v; est = ''; try{ localStorage.setItem(CLAVE, sel); }catch(x){} } else est = b.dataset.v;
+    pintar();
+    if(b.dataset.t==='c') window.scrollTo(0,0);
+  });
+  $('pcLista').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-foto]'); if(!b) return;
+    $('pcFoto').querySelector('img').src = b.dataset.foto; $('pcFoto').classList.add('visible');
+  });
+  function cerrarFoto(){ $('pcFoto').classList.remove('visible'); }
+  $('pcFoto').addEventListener('click', function(ev){ if(ev.target.tagName!=='IMG') cerrarFoto(); });
+  document.addEventListener('keydown', function(ev){ if(ev.key==='Escape') cerrarFoto(); });
+  function modo(){
+    document.documentElement.classList.toggle('pcVer', mq.matches);
+    if(mq.matches) cargar();
+    else if(!celularListo){ celularListo = true; cargarChoferes(); }
+  }
+  if(mq.addEventListener) mq.addEventListener('change', modo); else if(mq.addListener) mq.addListener(modo);
+  setInterval(function(){ if(mq.matches && !document.hidden) cargar(); }, 60000);
+  modo();
+})();
 </script>
 
 <!-- ===== lives-sin-barra v1 · 2026-10-05 · sin barra de título (el portal pone el encabezado).
