@@ -223,7 +223,6 @@ html.lsDecide{background:#F1F6F4}
     .solo-pc{display:flex !important;}
     .resultados{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px;}
     .resultados .item-consulta{margin-bottom:0; display:flex; flex-direction:column;}
-    .resultados .item-consulta .ver-detalle{margin-top:auto; padding-top:6px;}
     .resultados .sin-res{grid-column:1/-1;}
     .col-lista{min-height:0; height:100%; display:flex; flex-direction:column; border-radius:12px; overflow-y:auto; overscroll-behavior:contain;}
     .col-lista .tarjeta-dash{margin-bottom:14px;}
@@ -234,30 +233,83 @@ html.lsDecide{background:#F1F6F4}
     .col-lista .tarjeta-consulta > .resultados{flex:1; min-height:180px; max-height:none; align-content:start;}
   }
   .tarjeta-consulta{margin-top:18px;}
+  /* 02/12/2026: búsqueda compacta, en una sola fila en PC */
+  .tarjeta-consulta{padding:16px 18px !important;}
+  .cons-rej{display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:end;}
+  .cons-rej > div{min-width:0;}
+  .cons-rej .cr-area, .cons-rej .btn-consultar{grid-column:1/-1;}
+  .cons-rej label{margin:0 0 3px !important; font-size:12px !important;}
+  .cons-rej select, .cons-rej input{width:100%; min-width:0; padding:8px 9px !important; min-height:0; height:40px; border-radius:7px;}
+  .cons-rej .btn-consultar{margin:0; padding:0 14px; height:40px; font-size:14px; border-radius:7px;}
+  @media (min-width:1000px){
+    .cons-rej{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+    .cons-rej .cons-servicio.solo-pc{display:block !important; margin:0;}
+    .cons-rej .cr-area, .cons-rej .btn-consultar{grid-column:auto;}
+    .cons-rej select, .cons-rej input, .cons-rej .btn-consultar{height:34px; font-size:13px !important; padding:5px 8px !important;}
+    .cons-rej .btn-consultar{grid-column:1/-1;}
+    .tarjeta-consulta h3{font-size:14.5px !important; margin-bottom:6px !important;}
+    .chips-estado{gap:5px !important; margin-top:9px !important;}
+    .chip-est{padding:3px 9px !important; font-size:11.5px !important;}
+    .resultados{margin-top:10px !important;}
+  }
+  @media (min-width:1250px){
+    .cons-rej{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;}
+    .cons-rej .btn-consultar{grid-column:auto;}
+  }
   .tarjeta-consulta h3{color:var(--petroleo); font-size:16px; margin-bottom:4px;}
   .tarjeta-consulta .sub{font-size:12px; color:var(--gris); margin-bottom:12px;}
   .fila-fechas{display:flex; gap:10px;}
   .fila-fechas > div{flex:1;}
   .btn-consultar{width:100%; margin-top:14px; padding:12px; background:var(--petroleo); color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer;}
   .resultados{margin-top:14px; max-height:65vh; overflow-y:auto; overscroll-behavior:contain; padding-right:4px;}
-  .item-consulta{border:1px solid var(--borde); border-radius:8px; padding:11px 12px; margin-bottom:8px; cursor:pointer;}
-  .item-consulta:hover{border-color:var(--esmeralda); background:#F6FDFA;}
-  .item-consulta .ver-detalle{font-size:12px; font-weight:700; color:var(--esmeralda); margin-top:6px;}
+  /* 02/12/2026: tarjetas con franja y pie de color según el estado (mismos colores que Programación) */
+  .e-pendiente{--c:#F59E0B; --f:#FEF3C7; --t:#92400E;} .e-programado{--c:#2F6FB5; --f:#DBEAFE; --t:#1E40AF;}
+  .e-en-espera{--c:#8E44AD; --f:#F3E8FF; --t:#6B21A8;} .e-entregado{--c:#10B981; --f:#D1FAE5; --t:#065F46;}
+  .e-no-entregado{--c:#DC2626; --f:#FEE2E2; --t:#991B1B;} .e-cancelado{--c:#4B5563; --f:#E5E7EB; --t:#374151;}
+  .item-consulta{display:flex; flex-direction:column; background:#fff; border:1px solid #DCE5E2; border-left:5px solid var(--c,#9CA3AF); border-radius:12px; padding:13px 14px; margin-bottom:10px; cursor:pointer; box-shadow:0 2px 8px rgba(14,59,54,.07); overflow-wrap:anywhere; min-width:0;}
+  .item-consulta:hover{box-shadow:0 5px 16px rgba(14,59,54,.16);}
+  .item-consulta .ver-detalle{font-size:12.5px; font-weight:700; color:#0F7A5A; margin-top:9px;}
+  .item-consulta .pie{margin-top:auto; padding-top:10px;}
+  .tj-arr{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:7px;}
+  .tj-arr .id{font-weight:800; color:#0E3B36; font-size:14.5px; white-space:nowrap;}
+  .tj-ets{display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end;}
+  .tj-et{font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:12px; background:#0E3B36; color:#fff; white-space:nowrap;}
+  .tj-et.recojo{background:#B45309;} .tj-et.traslado{background:#6D28D9;} .tj-et.urg{background:#DC2626;}
+  .tj-et.zona{background:#E6EEEB; color:#0E3B36;} .tj-et.fh{background:#FFFBEB; color:#92400E; border:1px solid #FDE68A;}
+  .tj-acc{font-size:12px; font-weight:700; color:#0F7A5A;}
+  .tj-dest{font-size:15.5px; font-weight:700; color:#111827; line-height:1.3;}
+  .tj-dist{font-size:12.5px; color:#6B7280; margin-bottom:6px;}
+  .tj-dat{font-size:12.5px; color:#374151; line-height:1.6;}
+  .tj-dat b{color:#0E3B36;}
+  .tj-est{padding:8px 10px; border-radius:8px; font-size:12.5px; font-weight:700; background:var(--f,#E5E7EB); color:var(--t,#374151);}
+  .tj-est small{display:block; font-size:12px; font-weight:600;}
+  .chip-est[data-cls]::before{content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); margin-right:6px;}
+  .nota-500{grid-column:1/-1; font-size:12px; color:#6B7280; text-align:center; padding:8px;}
   .modal-caja-detalle{background:#fff; border-radius:12px; padding:20px; width:100%; max-width:520px; max-height:90vh; overflow-y:auto; box-shadow:0 10px 30px rgba(0,0,0,.2);}
   .modal-caja-detalle h3{color:var(--petroleo); font-size:17px; margin-bottom:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
-  .det-cerrar{position:sticky; top:-20px; display:flex; justify-content:flex-end; background:inherit; margin:-20px -20px 4px; padding:10px 12px 4px; z-index:1;}
-  .det-grupo{margin-top:14px;}
-  .det-grupo h4{font-size:12px; color:var(--gris); text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px;}
-  .det-fila{display:flex; gap:10px; padding:6px 0; border-bottom:1px solid #EEF2F1; font-size:13.5px;}
-  .det-fila .k{flex:none; width:42%; color:var(--gris);}
-  .det-fila .v{flex:1; color:#111; font-weight:600; word-break:break-word; white-space:pre-wrap;}
-  .det-comentario{background:#F6FDFA; border:1px solid #A7F3D0; border-radius:8px; padding:10px 12px; font-size:14px; color:#111; white-space:pre-wrap; word-break:break-word;}
+  .modal-caja-detalle{max-width:640px !important; padding:0 !important; border-top:6px solid var(--c,#0F7A5A);}
+  .det-cerrar{position:sticky; top:0; display:flex; justify-content:flex-end; background:#fff; padding:10px 14px 4px; z-index:1;}
+  #detalleCuerpo{padding:0 20px 20px;}
+  #detalleCuerpo .tj-arr .id{font-size:19px;} #detalleCuerpo .tj-et{font-size:11.5px;}
+  #detalleCuerpo .tj-dest{font-size:21px;} #detalleCuerpo .tj-dist{font-size:14px; margin-bottom:14px;} #detalleCuerpo .tj-acc{font-size:13px;}
+  #detalleCuerpo .tj-est{font-size:14px; padding:11px 13px;} #detalleCuerpo .tj-est small{font-size:13px; margin-top:2px;}
+  .det-pasos{display:flex; margin:16px 0 4px;}
+  .det-paso{flex:1; position:relative; text-align:center; font-size:12px; font-weight:700; color:#6B7280; padding:24px 3px 0;}
+  .det-paso::before{content:""; position:absolute; top:3px; left:50%; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:#D1D5DB; z-index:1;}
+  .det-paso:not(:first-child)::after{content:""; position:absolute; top:9px; right:50%; width:100%; height:2px; background:#D1D5DB;}
+  .det-paso.hecho{color:#0E3B36;} .det-paso.hecho::before{background:var(--c,#0F7A5A);} .det-paso.hecho::after{background:var(--c,#0F7A5A) !important;}
+  .det-paso small{display:block; font-weight:600; color:#6B7280; font-size:11.5px;}
+  .det-grupo{margin-top:16px;}
+  .det-grupo h4{font-size:12.5px; color:#0F7A5A; font-weight:700; margin-bottom:7px;}
+  .det-rej{display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px;}
+  .det-fila{background:#F3F7F5; border-radius:8px; padding:8px 10px; min-width:0;}
+  .det-fila .k{display:block; font-size:11.5px; color:#6B7280;}
+  .det-fila .v{display:block; font-size:13.5px; color:#111827; font-weight:600; overflow-wrap:anywhere; white-space:pre-wrap;}
+  .det-comentario{background:#F3F7F5; border-left:4px solid #0F7A5A; border-radius:8px; padding:10px 12px; font-size:14px; color:#111827; white-space:pre-wrap; overflow-wrap:anywhere;}
+  .det-fotos{display:flex; flex-wrap:wrap; gap:8px;}
+  .det-fotos img{width:92px; height:92px; object-fit:cover; border-radius:9px; border:1px solid #DCE5E2; display:block;}
+  .det-mapa{display:inline-block; margin-top:10px; font-size:13px; font-weight:700; color:#0F7A5A;}
   @media (max-width:700px){ #modalDetalle{padding:0;} #modalDetalle .modal-caja-detalle{max-width:none; max-height:none; height:100%; border-radius:0;} }
-  .item-consulta .linea1{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;}
-  .item-consulta .id{font-weight:700; color:var(--petroleo); font-size:13px;}
-  .item-consulta .fh{font-size:11px; color:var(--gris);}
-  .item-consulta .dest{font-size:13px; color:#111;}
-  .item-consulta .meta{font-size:11px; color:var(--gris); margin-top:3px;}
   .est{display:inline-block; padding:2px 9px; border-radius:12px; font-size:11px; font-weight:700;}
   .est.pend{background:#FEF3C7; color:#92400E;}
   .est.prog{background:#DBEAFE; color:#1E40AF;}
@@ -452,26 +504,11 @@ html.lsDecide{background:#F1F6F4}
   </button>
   <div class="tarjeta tarjeta-consulta">
     <h3>Consultar estado de mis solicitudes</h3>
-    <div class="sub">Elige un área, un rango de fechas o los dos.</div>
-    <label>Área</label>
-    <select id="consultaArea"><option value="">Cargando áreas...</option></select>
-    <div class="fila-fechas">
-      <div>
-        <label>Desde</label>
-        <input type="date" id="consultaDesde">
-      </div>
-      <div>
-        <label>Hasta</label>
-        <input type="date" id="consultaHasta">
-      </div>
-    </div>
-    <div class="cons-servicio solo-pc">
-      <div>
-        <label>Servicio</label>
-        <select id="consultaServicio"><option value="">Todos</option><option value="ENVIO">📤 Envío</option><option value="RECOJO">📥 Recojo</option><option value="TRASLADO">🔄 Traslado</option></select>
-      </div>
-    </div>
-    <div class="fila-botones-consulta">
+    <div class="cons-rej">
+      <div class="cr-area"><label>Área</label><select id="consultaArea"><option value="">Cargando áreas...</option></select></div>
+      <div><label>Desde</label><input type="date" id="consultaDesde"></div>
+      <div><label>Hasta</label><input type="date" id="consultaHasta"></div>
+      <div class="cons-servicio solo-pc"><label>Servicio</label><select id="consultaServicio"><option value="">Todos</option><option value="ENVIO">📤 Envío</option><option value="RECOJO">📥 Recojo</option><option value="TRASLADO">🔄 Traslado</option></select></div>
       <button class="btn-consultar" id="btnConsultar">Ver estado</button>
     </div>
     <div class="chips-estado solo-pc" id="chipsEstado"></div>
@@ -665,19 +702,13 @@ function llenarSelectAreas(id, cod){
       }
     }catch(e){}
     llenarSelectAreas('area', cod);
-    llenarSelectAreas('consultaArea', cod);
-    if (cod && esPC()) consultarEstado();
+    llenarSelectAreas('consultaArea', '');
   }).catch(function(){
     ['area','consultaArea'].forEach(function(id){
       document.getElementById(id).innerHTML = '<option value="">No se pudieron cargar las áreas. Recarga la página.</option>';
     });
   });
 })();
-document.getElementById('area').addEventListener('change', function(){
-  var c = document.getElementById('consultaArea');
-  if (this.value && !c.value){ c.value = this.value; if (esPC()) consultarEstado(); }
-});
-
 // --- Cargar directorio (Apps Script: inmune a filtros visuales del Sheet) ---
 (function cargarDirectorio(){
   rpc('mov_puntos_formulario', {}).then(function(lista){
@@ -1046,7 +1077,7 @@ window.respuestaGuardarPunto = function(r){
 
 // --- Pantalla de éxito (una sola solicitud o varias) ---
 function mostrarExito(lista, esSimple){
-  if (esPC() && document.getElementById('consultaArea').value) setTimeout(consultarEstado, 300);
+  setTimeout(consultarEstado, 300);   // la solicitud nueva sale de inmediato en la lista
   document.getElementById('formulario').style.display='none';
   var tituloEl = document.getElementById('tituloExito');
   var idGenEl = document.getElementById('idGenerado');
@@ -1116,94 +1147,56 @@ function parseFecha(str){ // "dd/MM/yyyy HH:mm:ss" -> Date (solo fecha)
   return new Date(parseInt(m[3],10), parseInt(m[2],10)-1, parseInt(m[1],10));
 }
 
-// Solo fechas (todas las áreas): lee las solicitudes del rango, en páginas de 1000, por hora de Lima.
+// Lee las solicitudes directo de la base (por hora de Lima), en páginas de 1000. Sin ningún filtro: las 500 más recientes.
 var consultaN = 0;
-function leerPorFechas(desde, hasta){
-  var f = '';
-  if (desde) f += '&fecha_hora_solicitud=gte.' + encodeURIComponent(desde + 'T00:00:00-05:00');
-  if (hasta) f += '&fecha_hora_solicitud=lte.' + encodeURIComponent(hasta + 'T23:59:59.999-05:00');
+var TOPE = 500;
+var resumenTodo = null;   // sin filtros: estado y servicio de TODAS, para los chips y el total
+function leerSolicitudes(f, campos, tope){
   var todas = [];
   function pagina(off){
-    return sbPedir('/rest/v1/mov_solicitudes?select=*' + f + '&order=num.desc&limit=1000&offset=' + off).then(function(r){
+    return sbPedir('/rest/v1/mov_solicitudes?select=' + campos + f + '&order=num.desc&limit=' + (tope || 1000) + '&offset=' + off).then(function(r){
       todas = todas.concat(r || []);
-      return (r && r.length === 1000) ? pagina(off + 1000) : todas;
+      return (!tope && r && r.length === 1000) ? pagina(off + 1000) : todas;
     });
   }
   return pagina(0);
 }
 function consultarEstado(){
-  var aC = AREAS.find(function(x){ return x.codigo === document.getElementById('consultaArea').value; });
-  var area = aC ? aC.nombre : '';
+  var codArea = document.getElementById('consultaArea').value;
   var desde = document.getElementById('consultaDesde').value;
   var hasta = document.getElementById('consultaHasta').value;
   var cont = document.getElementById('resultadosConsulta');
-  if(!area && !desde && !hasta){
-    cont.innerHTML='<div class="sin-res">Elige un área o un rango de fechas para ver solicitudes.</div>';
-    window.__resultadosConsulta = []; document.getElementById('chipsEstado').innerHTML = '';
-    return;
-  }
+  var pedido = ++consultaN;   // si se cambia el filtro antes de que responda, gana la última consulta
   if(desde && hasta && desde > hasta){
     cont.innerHTML='<div class="sin-res">La fecha «Desde» es posterior a «Hasta».</div>';
-    window.__resultadosConsulta = []; document.getElementById('chipsEstado').innerHTML = '';
+    window.__resultadosConsulta = []; resumenTodo = null; document.getElementById('chipsEstado').innerHTML = '';
     return;
   }
   cont.innerHTML='<div class="sin-res">Consultando...</div>';
-  window.__areaBuscada = area ? normalizar(area) : '';
-  var pedido = ++consultaN;   // si se cambia el filtro antes de que responda, gana la última consulta
-  var fuente = area
-    ? rpc('mov_consulta_area', { p_area: area, p_desde: desde || null, p_hasta: hasta || null, p_limite: 2000 })
-    : leerPorFechas(desde, hasta);
-  fuente
-    .then(function(lista){ if (pedido !== consultaN) return; procesarConsulta({ filas: (lista || []).map(filaSolicitud) }); })
-    .catch(function(e){ cont.innerHTML='<div class="sin-res">' + esc(e.message) + '</div>'; });
+  var f = '';
+  if (codArea) f += '&area_cod=eq.' + encodeURIComponent(codArea);
+  if (desde) f += '&fecha_hora_solicitud=gte.' + encodeURIComponent(desde + 'T00:00:00-05:00');
+  if (hasta) f += '&fecha_hora_solicitud=lte.' + encodeURIComponent(hasta + 'T23:59:59.999-05:00');
+  var fuente;
+  if (f) fuente = leerSolicitudes(f, '*').then(function(l){ return [l, null]; });
+  else {
+    var serv = esPC() ? document.getElementById('consultaServicio').value : '', est = esPC() ? filtroEstado : '', g = '';
+    if (serv) g += '&tipo_servicio=eq.' + encodeURIComponent(serv);
+    if (est) g += '&estado=eq.' + encodeURIComponent(est);
+    fuente = Promise.all([leerSolicitudes(g, '*', g ? 0 : TOPE), leerSolicitudes('', 'estado,tipo_servicio')]);
+  }
+  fuente.then(function(r){
+    if (pedido !== consultaN) return;
+    window.__areaBuscada = codArea;
+    resumenTodo = r[1] ? r[1].map(function(x){ return { estado:String(x.estado||'PENDIENTE').toUpperCase(), servicio:String(x.tipo_servicio||'ENVIO').toUpperCase() }; }) : null;
+    window.__resultadosConsulta = r[0].map(function(s){
+      return { id:String(s.id||''), s:s, estado:String(s.estado||'PENDIENTE').toUpperCase(), servicio:String(s.tipo_servicio||'ENVIO').toUpperCase(), fotos:(s.fotos||[]).map(urlFoto) };
+    });
+    cont.scrollTop = 0;
+    pintarConsulta();
+  }).catch(function(e){ if (pedido === consultaN) cont.innerHTML='<div class="sin-res">' + esc(e.message) + ' <button type="button" class="btn-ver-fotos" onclick="consultarEstado()">Reintentar</button></div>'; });
 }
 document.getElementById('btnConsultar').addEventListener('click', consultarEstado);
-
-function procesarConsulta(json){
-  var cont = document.getElementById('resultadosConsulta');
-  var areaB = window.__areaBuscada;
-  var desdeV = document.getElementById('consultaDesde').value;
-  var hastaV = document.getElementById('consultaHasta').value;
-  var desde = desdeV ? new Date(desdeV+'T00:00:00') : null;
-  var hasta = hastaV ? new Date(hastaV+'T23:59:59') : null;
-
-  var filas = [];
-  try{
-    var todas = (json && json.filas) ? json.filas : [];
-    todas.forEach(function(row){
-      var areaFila = normalizar(row[2]);
-      if(areaB){
-        if(!areaFila) return;
-        // Área exacta (la lista separa, por ejemplo, CORTE de CORTE YOSATEX)
-        if(areaFila !== areaB) return;
-      }
-      var fstr = String(row[1]||'');
-      var f = parseFecha(fstr);
-      if(desde && f && f < desde) return;
-      if(hasta && f && f > hasta) return;
-      filas.push({
-        id:String(row[0]||''), fecha:fstr, area:String(row[2]||''), destino:String(row[7]||''),
-        distrito:String(row[8]||''), zona:String(row[9]||''),
-        estado:String(row[14]||'PENDIENTE').toUpperCase(),
-        chofer:String(row[12]||''), fechaprog:String(row[13]||''),
-        motivo:String(row[15]||''), motivocanc:String(row[25]||''), servicio:String(row[20]||'ENVIO').toUpperCase(),
-        fechanecesidad:String(row[23]||''),
-        foto:String(row[19]||'').trim(),
-        fuerahorario:String(row[27]||'').trim().toUpperCase(),
-        num:(function(){var m=String(row[0]||'').match(/MOV-(\d+)/);return m?parseInt(m[1],10):0;})()
-      });
-    });
-  }catch(e){}
-
-  filas.sort(function(a,b){ return b.num - a.num; }); // más recientes primero
-  filas.forEach(function(o){
-    o.fotos = o.foto ? o.foto.split(',').map(function(u){return u.trim();}).filter(Boolean) : [];
-  });
-  window.__resultadosConsulta = filas;
-
-  pintarConsulta();
-}
-window.procesarConsulta = procesarConsulta;
 
 var ESTADOS_ORDEN = ['PENDIENTE','EN_ESPERA','PROGRAMADO','ENTREGADO','NO ENTREGADO','CANCELADO'];
 var filtroEstado = '';
@@ -1212,54 +1205,66 @@ function nombreEstado(e){ return e==='EN_ESPERA' ? 'EN ESPERA' : e; }
 // Dibuja las tarjetas con los filtros de PC (servicio y estado). En celular esos filtros no se ven y no filtran.
 function pintarConsulta(){
   var cont = document.getElementById('resultadosConsulta');
-  var areaB = window.__areaBuscada;
   var todas = window.__resultadosConsulta || [];
   var pc = esPC();
   var serv = pc ? document.getElementById('consultaServicio').value : '';
-  var base = todas.filter(function(o){ return !serv || o.servicio === serv; });
+  function deServ(o){ return !serv || o.servicio === serv; }
+  var base = todas.filter(deServ);
+  var conteo = resumenTodo ? resumenTodo.filter(deServ) : base;
   // Chips de estado con su cantidad (solo PC)
-  var cuenta = {}; base.forEach(function(o){ cuenta[o.estado] = (cuenta[o.estado] || 0) + 1; });
+  var cuenta = {}; conteo.forEach(function(o){ cuenta[o.estado] = (cuenta[o.estado] || 0) + 1; });
   var estados = ESTADOS_ORDEN.filter(function(e){ return cuenta[e]; })
     .concat(Object.keys(cuenta).filter(function(e){ return ESTADOS_ORDEN.indexOf(e) < 0; }));
-  if (filtroEstado && !cuenta[filtroEstado]) filtroEstado = '';
-  document.getElementById('chipsEstado').innerHTML = todas.length ? ('<span class="chip-est'+(filtroEstado?'':' activo')+'" data-est="">Todas<b>'+base.length+'</b></span>'
-    + estados.map(function(e){ return '<span class="chip-est'+(filtroEstado===e?' activo':'')+'" data-est="'+esc(e)+'">'+esc(nombreEstado(e))+'<b>'+cuenta[e]+'</b></span>'; }).join('')) : '';
+  if (filtroEstado && !cuenta[filtroEstado]){ filtroEstado = ''; if (resumenTodo && pc && conteo.length){ consultarEstado(); return; } }
+  document.getElementById('chipsEstado').innerHTML = conteo.length ? ('<span class="chip-est'+(filtroEstado?'':' activo')+'" data-est="">Todas<b>'+conteo.length+'</b></span>'
+    + estados.map(function(e){ return '<span class="chip-est'+(filtroEstado===e?' activo':'')+' '+claseEstado(e)+'" data-cls data-est="'+esc(e)+'">'+esc(nombreEstado(e))+'<b>'+cuenta[e]+'</b></span>'; }).join('')) : '';
   var filas = base.filter(function(o){ return !pc || !filtroEstado || o.estado === filtroEstado; });
 
   if(!filas.length){ cont.innerHTML='<div class="sin-res">No se encontraron solicitudes con esos criterios.</div>'; return; }
 
-  function badge(e){
-    if(e==='PENDIENTE') return '<span class="est pend">PENDIENTE</span>';
-    if(e==='PROGRAMADO') return '<span class="est prog">PROGRAMADO</span>';
-    if(e==='ENTREGADO') return '<span class="est entr">ENTREGADO</span>';
-    if(e==='NO ENTREGADO') return '<span class="est noentr">NO ENTREGADO</span>';
-    if(e==='CANCELADO') return '<span class="est canc">CANCELADO</span>';
-    return '<span class="est pend">'+esc(nombreEstado(e))+'</span>';
-  }
-  var html='';
-  var mostrarArea = !areaB; // si no filtró por área, aclarar de qué área es cada una
-  filas.forEach(function(o){
-    var extra='';
-    if(o.estado==='PROGRAMADO' && o.chofer) extra='Chofer: '+o.chofer+(o.fechaprog?' · '+o.fechaprog:'');
-    if(o.estado==='NO ENTREGADO' && o.motivo) extra='Motivo: '+o.motivo;
-    if(o.estado==='CANCELADO' && o.motivocanc) extra='Motivo: '+o.motivocanc;
-    var serv = o.servicio==='RECOJO' ? '📥 Recojo' : o.servicio==='TRASLADO' ? '🔄 Traslado' : '📤 Envío';
-    html += '<div class="item-consulta" onclick="abrirDetalle(\''+o.id+'\')" title="Ver el detalle de la solicitud">'
-      + '<div class="linea1"><span class="id">'+o.id+' · '+serv+'</span>'+badge(o.estado)+(o.fuerahorario==='SI'?'<span class="tag-fuera-horario" title="Se solicitó después de las 4:00pm">⏰ Fuera de horario</span>':'')+'</div>'
-      + '<div class="dest">'+o.destino+' <span style="color:#9CA3AF">('+o.distrito+')</span></div>'
-      + '<div class="meta">'+o.fecha+(o.fechanecesidad?' · Necesitado para: '+o.fechanecesidad:'')+(mostrarArea&&o.area?' · Área: '+o.area:'')+(extra?' · '+extra:'')+'</div>'
-      + (o.fotos.length ? '<button type="button" class="btn-ver-fotos" onclick="event.stopPropagation();abrirFotosConsulta(\''+o.id+'\')">📷 Ver fotos ('+o.fotos.length+')</button>' : '')
-      + '<div class="ver-detalle">Ver detalle ›</div>'
-      + '</div>';
-  });
+  var html = filas.map(function(o){ return '<div class="item-consulta '+claseEstado(o.estado)+'" onclick="abrirDetalle(\''+esc(o.id)+'\')" title="Ver el detalle de la solicitud">'
+      + cabeza(o.s)
+      + '<div class="tj-dat"><b>Solicitado:</b> '+esc(fhCorta(o.s.fecha_hora_solicitud))
+      + (o.s.fecha_necesidad ? '<br><b>Se necesita para:</b> '+esc(fechaCorta(o.s.fecha_necesidad)) : '')
+      + (o.s.area_solicitante ? '<br><b>Área:</b> '+esc(o.s.area_solicitante) : '')
+      + (o.s.tipo ? '<br><b>Tipo:</b> '+esc(o.s.tipo)+(cantidadDe(o.s) ? ' · '+esc(cantidadDe(o.s)) : '') : '') + '</div>'
+      + '<div class="pie">'+pieEstado(o.s)
+      + (o.fotos.length ? '<button type="button" class="btn-ver-fotos" onclick="event.stopPropagation();abrirFotosConsulta(\''+esc(o.id)+'\')">📷 Ver fotos ('+o.fotos.length+')</button>' : '')
+      + '<div class="ver-detalle">Ver detalle ›</div></div></div>'; }).join('');
+  var total = resumenTodo ? resumenTodo.length : 0;
+  if (resumenTodo && !serv && !(pc && filtroEstado) && total > filas.length)
+    html += '<div class="nota-500">Se muestran los '+filas.length+' registros más recientes de '+total.toLocaleString('en-US')+'. Usa los filtros para ver los demás.</div>';
   cont.innerHTML = html;
+}
+// ---------- Piezas comunes de la tarjeta y del detalle ----------
+function claseEstado(e){ return 'e-' + String(e||'PENDIENTE').toLowerCase().replace(/[^a-z]+/g,'-'); }
+function fhCorta(v){ return fhLima(v).replace(/:\d\d$/, ''); }
+function cantidadDe(s){ return s.tipo==='CARGA' ? (s.peso_aprox_kg ? s.peso_aprox_kg + ' kg' : '') : (s.cantidad_und ? s.cantidad_und + ' und' : ''); }
+function cabeza(s){
+  var sv = String(s.tipo_servicio||'ENVIO').toUpperCase();
+  var dest = sv==='TRASLADO' ? (s.origen||'')+' → '+(s.destino||'') : (s.destino||'');
+  return '<div class="tj-arr"><span class="id">'+esc(s.id)+'</span><span class="tj-ets"><span class="tj-et '+sv.toLowerCase().replace(/[^a-z]/g,'')+'">'+(sv==='ENVIO'?'ENVÍO':esc(sv))+'</span>'
+    + (s.prioridad==='SI' ? '<span class="tj-et urg">URGENTE</span>' : '') + (s.zona ? '<span class="tj-et zona">'+esc(s.zona)+'</span>' : '')
+    + (s.fuera_horario ? '<span class="tj-et fh" title="Se solicitó después de las 4:00 pm">⏰ Fuera de horario</span>' : '') + '</span></div>'
+    + '<div class="tj-acc">'+(sv==='TRASLADO'?'Traslado entre dos puntos':sv==='RECOJO'?'Recoger en':'Entregar en')+'</div><div class="tj-dest">'+esc(dest)+'</div>'
+    + '<div class="tj-dist">'+esc(s.distrito||'')+(sv==='RECOJO' && s.origen ? ' · luego llevar a '+esc(s.origen) : '')+'</div>';
+}
+function pieEstado(s){
+  var e = String(s.estado||'PENDIENTE').toUpperCase(), d = [];
+  if (s.chofer_asignado && e!=='PENDIENTE' && e!=='CANCELADO') d.push('Chofer: '+s.chofer_asignado);
+  if (e==='PROGRAMADO' && s.fecha_programada) d.push('Programado para: '+fechaCorta(s.fecha_programada));
+  if (e==='EN_ESPERA' && s.fecha_hora_llegada) d.push('Llegó al punto: '+fhCorta(s.fecha_hora_llegada));
+  if ((e==='ENTREGADO' || e==='NO ENTREGADO') && s.fecha_hora_entrega) d.push('Cerrado: '+fhCorta(s.fecha_hora_entrega));
+  if (e==='NO ENTREGADO' && s.motivo_no_entrega) d.push('Motivo: '+s.motivo_no_entrega);
+  if (e==='CANCELADO' && s.motivo_cancelacion) d.push('Motivo: '+s.motivo_cancelacion);
+  return '<div class="tj-est">'+esc(nombreEstado(e))+d.map(function(x){ return '<small>'+esc(x)+'</small>'; }).join('')+'</div>';
 }
 document.getElementById('chipsEstado').addEventListener('click', function(e){
   var c = e.target.closest('.chip-est'); if (!c) return;
   filtroEstado = c.getAttribute('data-est') || '';
-  pintarConsulta();
+  if (resumenTodo) consultarEstado(); else pintarConsulta();
 });
-document.getElementById('consultaServicio').addEventListener('change', pintarConsulta);
+document.getElementById('consultaServicio').addEventListener('change', function(){ if (resumenTodo) consultarEstado(); else pintarConsulta(); });
 // En PC la lista se pone al día sola al cambiar el área o las fechas (en celular, con «Ver estado», como antes).
 ['consultaArea','consultaDesde','consultaHasta'].forEach(function(id){
   document.getElementById(id).addEventListener('change', function(){ if (esPC()) consultarEstado(); });
@@ -1296,30 +1301,34 @@ function abrirFotosConsulta(id){
 }
 // ---------- Detalle completo de una solicitud (un clic en la tarjeta del estado) ----------
 function fechaCorta(v){ var m = String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (m[3]+'/'+m[2]+'/'+m[1]) : String(v||''); }
-function badgeEstado(e){
-  e = String(e||'PENDIENTE').toUpperCase().replace(/_/g,' ');
-  var c = e==='PROGRAMADO'?'prog':e==='ENTREGADO'?'entr':(e==='NO ENTREGADO'||e==='CANCELADO')?'noentr':'pend';
-  return '<span class="est '+c+'">'+esc(e)+'</span>';
-}
 function abrirDetalle(id){
   var cuerpo = document.getElementById('detalleCuerpo');
   cuerpo.innerHTML = '<div class="sin-res">Cargando detalle...</div>';
+  document.querySelector('#modalDetalle .modal-caja-detalle').className = 'modal-caja-detalle';
   document.getElementById('modalDetalle').classList.add('visible');
   sbPedir('/rest/v1/mov_solicitudes?select=*&id=eq.' + encodeURIComponent(id))
     .then(function(r){
       var s = r && r[0];
       if (!s){ cuerpo.innerHTML = '<div class="sin-res">No se encontró la solicitud ' + esc(id) + '.</div>'; return; }
       var serv = String(s.tipo_servicio||'ENVIO').toUpperCase();
-      var servTxt = serv==='RECOJO' ? '📥 Recojo' : serv==='TRASLADO' ? '🔄 Traslado' : '📤 Envío';
       function fila(k, v){ return (v===null || v===undefined || String(v).trim()==='') ? '' : '<div class="det-fila"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+'</span></div>'; }
-      function grupo(t, h){ return h ? '<div class="det-grupo"><h4>'+esc(t)+'</h4>'+h+'</div>' : ''; }
+      function grupo(t, h){ return h ? '<div class="det-grupo"><h4>'+esc(t)+'</h4><div class="det-rej">'+h+'</div></div>' : ''; }
       var lugar = s.destino ? (s.destino + (s.distrito ? ' (' + s.distrito + ')' : '')) : '';
       var cantidad = s.tipo==='CARGA' ? (s.peso_aprox_kg ? s.peso_aprox_kg + ' kg' : '') : (s.cantidad_und ? s.cantidad_und + ' und' : '');
       var fotos = (s.fotos || []).map(urlFoto);
       var o = (window.__resultadosConsulta || []).find(function(x){ return x.id === s.id; });
       if (o) o.fotos = fotos;
-      var h = '<h3>' + esc(s.id) + ' · ' + servTxt + ' ' + badgeEstado(s.estado) + '</h3>';
-      h += grupo('Comentario', s.comentarios ? '<div class="det-comentario">'+esc(s.comentarios)+'</div>' : '<div class="det-fila"><span class="v" style="color:var(--gris);font-weight:400">Sin comentario</span></div>');
+      var e = String(s.estado||'PENDIENTE').toUpperCase();
+      document.querySelector('#modalDetalle .modal-caja-detalle').className = 'modal-caja-detalle ' + claseEstado(e);
+      function paso(t, f, hecho){ return '<div class="det-paso'+(hecho?' hecho':'')+'">'+t+(f?'<small>'+esc(f)+'</small>':'')+'</div>'; }
+      var cerrado = e==='ENTREGADO' || e==='NO ENTREGADO';
+      var h = cabeza(s) + pieEstado(s);
+      h += '<div class="det-pasos">' + paso('Solicitado', fhCorta(s.fecha_hora_solicitud), true)
+        + (e==='CANCELADO' ? paso('Cancelado', fhCorta(s.fecha_hora_cancelacion), true)
+          : paso('Programado', fhCorta(s.fecha_hora_programacion), e==='PROGRAMADO' || e==='EN_ESPERA' || cerrado)
+          + paso('En el punto', fhCorta(s.fecha_hora_llegada), e==='EN_ESPERA' || cerrado && !!s.fecha_hora_llegada)
+          + paso(e==='NO ENTREGADO' ? 'No entregado' : serv==='RECOJO' ? 'Recogido' : serv==='TRASLADO' ? 'Trasladado' : 'Entregado', fhCorta(s.fecha_hora_entrega), cerrado)) + '</div>';
+      if (s.comentarios) h += '<div class="det-grupo"><h4>Comentario</h4><div class="det-comentario">'+esc(s.comentarios)+'</div></div>';
       h += grupo('Solicitud',
           fila('Solicitado el', fhLima(s.fecha_hora_solicitud))
         + fila('Área', s.area_solicitante)
@@ -1338,13 +1347,16 @@ function abrirDetalle(id){
         + fila('Reprogramado', s.reprogramado ? 'Sí' : ''));
       h += grupo('Entrega',
           fila('Llegó al punto', fhLima(s.fecha_hora_llegada))
-        + fila(serv==='RECOJO' ? 'Recogido el' : 'Entregado el', fhLima(s.fecha_hora_entrega))
-        + fila('Motivo de no entrega', s.motivo_no_entrega)
-        + (fotos.length ? '<button type="button" class="btn-ver-fotos" onclick="abrirFotosConsulta(\''+esc(s.id)+'\')">📷 Ver fotos ('+fotos.length+')</button>' : ''));
+        + fila(e==='NO ENTREGADO' ? 'Cerrado el' : serv==='RECOJO' ? 'Recogido el' : 'Entregado el', fhLima(s.fecha_hora_entrega))
+        + fila('Motivo de no entrega', s.motivo_no_entrega));
+      if (fotos.length) h += '<div class="det-grupo"><h4>Fotos</h4><div class="det-fotos">' + fotos.map(function(u){ return '<a href="'+esc(u)+'" target="_blank" rel="noopener" title="Ver tamaño completo"><img loading="lazy" alt="Foto de la entrega" src="'+esc(u)+'"></a>'; }).join('') + '</div></div>';
+      var mapa = s.ubicacion_entrega || s.ubicacion_llegada || '';
       h += grupo('Cancelación',
           fila('Cancelado el', fhLima(s.fecha_hora_cancelacion))
         + fila('Motivo', s.motivo_cancelacion));
+      if (/^https:\/\//.test(mapa)) h += '<a class="det-mapa" target="_blank" rel="noopener" href="'+esc(mapa)+'">Ver ubicación en el mapa</a>';
       cuerpo.innerHTML = h;
+      cuerpo.parentNode.scrollTop = 0;
     })
     .catch(function(e){ cuerpo.innerHTML = '<div class="sin-res">' + esc(e.message) + '</div>'; });
 }
@@ -1355,6 +1367,8 @@ document.getElementById('btnCerrarDetalle').addEventListener('click', function()
 document.getElementById('modalDetalle').addEventListener('click', function(e){
   if (e.target === this) this.classList.remove('visible');
 });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') document.getElementById('modalDetalle').classList.remove('visible'); });
+consultarEstado();   // al abrir salen las últimas solicitudes
 document.getElementById('btnCerrarFotosConsulta').addEventListener('click', function(){
   document.getElementById('modalFotosConsulta').classList.remove('visible');
 });
