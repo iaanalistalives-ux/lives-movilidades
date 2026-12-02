@@ -716,7 +716,20 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .b-entr{background:#D1FAE5; color:#065F46;}
   .b-noentr{background:#FEE2E2; color:#991B1B;}
   .b-cancel{background:#374151; color:#fff;}
-  .b-viaje{background:#DBEAFE; color:#1E40AF; margin-top:3px;}
+  .b-viaje{background:#DBEAFE; color:#1E40AF; margin-top:3px; border:1px solid #93C5FD; font-family:inherit; cursor:pointer;}
+  .b-viaje:hover, .b-viaje:focus-visible{background:#1E40AF; color:#fff;}
+  .modal-box.modal-viaje-box{width:480px; max-width:94vw; max-height:92vh; overflow-y:auto;}
+  .vj-sol{background:var(--fondo); border-radius:8px; padding:11px 13px; font-size:13px; line-height:1.55; color:#333; margin-bottom:12px;}
+  .vj-sol .vj-com{white-space:pre-wrap; max-height:110px; overflow-y:auto; margin-top:5px;}
+  .modal-box label.vj-op{display:flex; gap:10px; align-items:flex-start; border:1.5px solid var(--borde); border-radius:9px; padding:10px 12px; margin:0 0 8px; cursor:pointer; font-size:13px; font-weight:400; color:#333;}
+  .modal-box label.vj-op:has(input:checked){border-color:var(--esmeralda); background:#ECFDF5;}
+  .vj-op input{margin-top:3px; accent-color:var(--esmeralda);}
+  .vj-op b{font-size:14px; color:var(--petroleo);}
+  .vj-avisos{margin-top:4px;}
+  .vj-avisos div{background:#FEF3C7; color:#92400E; border-radius:7px; padding:6px 9px; margin-top:6px; font-size:12.5px; line-height:1.4;}
+  .vj-error{background:#FEE2E2; color:#991B1B; border-radius:7px; padding:8px 10px; font-size:13px; margin-top:8px;}
+  body.solo-ver .vj-agregar{display:none !important;}
+  .vj-agregar:disabled{opacity:.5; cursor:default;}
   .b-lock{background:#E5E7EB; color:#374151;}
   .b-envio{background:#0E3B36; color:#fff;}
   .b-recojo{background:#F59E0B; color:#fff;}
@@ -937,6 +950,19 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
     <div class="txt" id="comentarioTexto"></div>
     <div class="modal-acciones">
       <button class="modal-cancelar" id="comentarioCerrar" style="flex:none; margin-left:auto; padding:9px 18px;">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalViaje">
+  <div class="modal-box modal-viaje-box" role="dialog" aria-labelledby="vjTitulo">
+    <h3 id="vjTitulo"></h3>
+    <div class="vj-sol" id="vjSol"></div>
+    <div id="vjOpciones"></div>
+    <div class="vj-avisos" id="vjAvisos"></div>
+    <div class="modal-acciones">
+      <button type="button" class="modal-cancelar" id="vjCerrar">Cerrar</button>
+      <button type="button" class="modal-guardar vj-agregar" id="vjAgregar">Agregar al viaje</button>
     </div>
   </div>
 </div>
@@ -1330,11 +1356,11 @@ function lugar(n){
   return '<span title="'+(base?'Base LIVES':'Taller o proveedor')+'">'+(base?'🏠 ':'📍 ')+esc(n)+'</span>';
 }
 // Aviso bajo el punto: ya hay un viaje programado para hoy o después (el más próximo; el resto al pasar el mouse)
-function avisoViaje(lista){
+function avisoViaje(lista, id){
   function dm(f){ return f.slice(8,10)+'/'+f.slice(5,7); }
   var l = lista.slice().sort(function(a,b){ return a.f < b.f ? -1 : a.f > b.f ? 1 : 0; });
   var det = 'Este punto ya tiene viaje programado, se puede juntar: ' + l.map(function(v){ return dm(v.f)+' · '+(v.ch||'sin chofer')+' ('+v.n+(v.n===1?' solicitud':' solicitudes')+')'; }).join('; ');
-  return '<br><span class="badge b-viaje" title="'+esc(det)+'">🚚 Ya hay viaje: '+dm(l[0].f)+' · '+esc(String(l[0].ch||'sin chofer').split(' ')[0])+(l.length>1?' (+'+(l.length-1)+')':'')+'</span>';
+  return '<br><button type="button" class="badge b-viaje" onclick="abrirViaje(\''+id+'\')" title="'+esc(det)+' · Clic para ver o agregar">🚚 Ya hay viaje: '+dm(l[0].f)+' · '+esc(String(l[0].ch||'sin chofer').split(' ')[0])+(l.length>1?' (+'+(l.length-1)+')':'')+'</button>';
 }
 
 // Se dibuja por partes: las primeras filas al instante y las demás al bajar. Nada se esconde: marcar todas y el Excel usan la lista completa.
@@ -1409,7 +1435,7 @@ function filasHTML(lista){
         : '<span class="badge b-envio">ENVÍO</span>';
     // Recojo: sale del punto y llega a la base. Envío y traslado: sale del origen y llega al destino. El aviso de viaje va con el punto.
     var esRec = o.servicio==='RECOJO';
-    var celBase = lugar(o.origen), celPunto = lugar(o.destino)+(viajes?avisoViaje(viajes):'');
+    var celBase = lugar(o.origen), celPunto = lugar(o.destino)+(viajes?avisoViaje(viajes, o.id):'');
     var ubicHtml = '';
     if (o.ubicacionllegada) ubicHtml += '<a href="'+o.ubicacionllegada+'" target="_blank" class="btn-ubic llegada" title="Ubicación de llegada">📍L</a> ';
     if (o.ubicacion) ubicHtml += '<a href="'+o.ubicacion+'" target="_blank" class="btn-ubic" title="Ubicación de entrega/cierre">📍E</a> ';
@@ -1628,6 +1654,128 @@ window.respCancelar = function(r){
   if (r && r.ok){ mostrarToast(r.msg||'Solicitud cancelada','exito'); setTimeout(recargarCambios, 100); }
   else { mostrarToast((r&&r.msg)?r.msg:'Error al cancelar','error'); }
 };
+
+// ---------- «Ya hay viaje»: ver los viajes a ese punto y agregar la solicitud a uno ----------
+// Lee los viajes en el momento (no lo que se cargó al abrir) y guarda con el mismo mov_programar_lote de «Programar ruta».
+var vj = { id:'', lista:[], pedido:0, ocupado:false };
+function hoyLima(){ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+function vjDia(f){
+  var d = Math.round((new Date(f+'T00:00:00') - new Date(hoyLima()+'T00:00:00')) / 86400000);
+  return (d===0?'hoy ':d===1?'mañana ':'') + f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4);
+}
+function vjHora(v){ return new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(v)).replace(/[.\s  ]*([ap])\.?\s*m\.?$/i,' $1m'); }
+function vjClave(v){ return v.f+'|'+v.ch; }
+function vjServ(o){ return o.servicio==='RECOJO' ? 'recojo' : o.servicio==='TRASLADO' ? 'traslado' : 'envío'; }
+// Estado real de la solicitud y de los viajes a su punto
+function vjLeer(o){
+  var h = hoyLima(), ini = encodeURIComponent(h+'T00:00:00-05:00');
+  return Promise.all([
+    sbPedir('/rest/v1/mov_solicitudes?select=id,estado,chofer_asignado&id=eq.'+encodeURIComponent(o.id)),
+    sbPedir('/rest/v1/mov_solicitudes?select=destino,estado,fecha_programada,chofer_asignado,fecha_hora_llegada&estado=in.(PROGRAMADO,EN_ESPERA)&fecha_programada=gte.'+h+'&limit=1000'),
+    sbPedir('/rest/v1/mov_bitacora?select=chofer,evento,hora&fecha=eq.'+h+'&order=hora.asc').catch(function(){ return []; }),
+    sbPedir('/rest/v1/mov_solicitudes?select=chofer_asignado,fecha_hora_llegada,fecha_hora_entrega&or=(fecha_hora_llegada.gte.'+ini+',fecha_hora_entrega.gte.'+ini+')&limit=1000').catch(function(){ return []; })
+  ]).then(function(r){
+    var sol = (r[0]||[])[0] || null, viajes = [];
+    (r[1]||[]).forEach(function(s){
+      var ch = String(s.chofer_asignado||'').trim();
+      if (!ch || String(s.destino||'').trim().toUpperCase() !== o.destino.toUpperCase()) return;
+      var f = String(s.fecha_programada).slice(0,10), v = viajes.find(function(x){ return x.f===f && x.ch===ch; });
+      if (!v){ v = { f:f, ch:ch, n:0, espera:'' }; viajes.push(v); }
+      v.n++;
+      if (s.estado==='EN_ESPERA') v.espera = s.fecha_hora_llegada || 'si';
+    });
+    viajes.sort(function(a,b){ return a.f<b.f?-1:a.f>b.f?1:a.ch<b.ch?-1:1; });
+    viajes.forEach(function(v){
+      if (v.f !== h) return;
+      var ult = (r[2]||[]).filter(function(b){ return String(b.chofer||'').trim()===v.ch; }).pop();
+      if (ult && ult.evento==='SALIDA_BASE') v.salio = ult.hora;
+      (r[3]||[]).forEach(function(s){
+        if (String(s.chofer_asignado||'').trim()!==v.ch) return;
+        [s.fecha_hora_llegada, s.fecha_hora_entrega].forEach(function(t){
+          if (t && new Date(t) >= new Date(h+'T00:00:00-05:00') && (!v.parada || new Date(t) > new Date(v.parada))) v.parada = t;
+        });
+      });
+    });
+    return { sol:sol, viajes:viajes };
+  });
+}
+function vjAvisos(o, v){
+  var a = [], nom = v.ch;
+  if (v.espera) a.push('⏳ '+nom+' ya está en el punto'+(v.espera!=='si'?' desde las '+vjHora(v.espera):'')+'. Avísale por teléfono.');
+  if (o.servicio==='TRASLADO') a.push('🔄 '+nom+' va a '+o.destino+'. Confirma que también puede recoger en '+o.origen.replace(/\.$/,'')+'.');
+  if (o.servicio!=='RECOJO' && !v.espera){
+    if (v.salio) a.push('🚚 '+nom+' ya salió de base a las '+vjHora(v.salio)+'. Confirma que alcanza a cargarlo.');
+    else if (v.parada) a.push('🚚 '+nom+' ya está en ruta (última parada '+vjHora(v.parada)+'). Confirma que alcanza a cargarlo.');
+  }
+  var nec = o.fechanecesidad ? convertirAFechaISO(o.fechanecesidad) : '';
+  if (nec && v.f > nec) a.push('📅 Lo necesitan para el '+nec.slice(8,10)+'/'+nec.slice(5,7)+'/'+nec.slice(0,4)+' y este viaje es después.');
+  if (choferes.length && choferes.indexOf(v.ch) < 0) a.push('👤 '+nom+' no está en la lista de choferes activos.');
+  return a;
+}
+function vjElegido(){ var r = document.querySelector('#vjOpciones input:checked'); return r ? vj.lista[+r.value] : null; }
+function vjPintarAvisos(){
+  var o = solicitudes.find(function(x){ return x.id===vj.id; }), v = vjElegido();
+  document.getElementById('vjAvisos').innerHTML = (o && v) ? vjAvisos(o, v).map(function(t){ return '<div>'+esc(t)+'</div>'; }).join('') : '';
+  document.getElementById('vjAgregar').disabled = !v || vj.ocupado;
+}
+function vjPintar(r, aviso, claveAntes){
+  var cont = document.getElementById('vjOpciones'), tx = aviso ? '<div class="vj-error" style="margin:0 0 8px">'+esc(aviso)+'</div>' : '';
+  if (!r.sol || r.sol.estado !== 'PENDIENTE'){
+    vj.lista = [];
+    cont.innerHTML = '<div class="vj-error">Esta solicitud ya no está pendiente'+(r.sol ? ': '+esc(String(r.sol.estado).replace('_',' '))+(r.sol.chofer_asignado?' · '+esc(r.sol.chofer_asignado):'') : '')+'. No se agregó.</div>';
+    vjPintarAvisos(); return;
+  }
+  vj.lista = r.viajes;
+  if (!r.viajes.length) cont.innerHTML = tx + '<div class="vj-error">Ya no hay viajes programados a este punto.</div>';
+  else {
+    var m = claveAntes ? r.viajes.findIndex(function(v){ return vjClave(v)===claveAntes; }) : (r.viajes.length===1 ? 0 : -1);
+    cont.innerHTML = tx + r.viajes.map(function(v,i){
+      return '<label class="vj-op"><input type="radio" name="vjViaje" value="'+i+'"'+(i===m?' checked':'')+'><span><b>'+esc(v.ch)+'</b> · '+vjDia(v.f)+'<br>Ya lleva '+v.n+(v.n===1?' solicitud':' solicitudes')+' a este punto</span></label>';
+    }).join('');
+  }
+  vjPintarAvisos();
+}
+function vjErrorRed(e){ document.getElementById('vjOpciones').innerHTML = '<div class="vj-error">'+esc((e&&e.message)||'Error')+' <button type="button" onclick="abrirViaje(vj.id)">Reintentar</button></div>'; vj.lista = []; vjPintarAvisos(); }
+function abrirViaje(id){
+  var o = solicitudes.find(function(x){ return x.id===id; }); if (!o || vj.ocupado) return;
+  var n = ++vj.pedido, rec = o.servicio==='RECOJO', cp = o.tipo==='CARGA' ? (o.peso?o.peso+' kg':'') : (o.cantidad?o.cantidad+' und':'');
+  vj.id = id; vj.lista = [];
+  document.getElementById('vjTitulo').textContent = document.body.classList.contains('solo-ver') ? 'Viajes a '+o.destino : '¿Agregar este '+vjServ(o)+' a un viaje que ya va a '+o.destino+'?';
+  document.getElementById('vjSol').innerHTML = '<b>'+esc(o.id)+'</b> · '+esc(o.area||'—')+(o.prioridad==='SI'?' · <b style="color:#DC2626">URGENTE</b>':'')
+    + '<br>Sale de <b>'+esc(rec?o.destino:o.origen)+'</b> → Llega a <b>'+esc(rec?o.origen:o.destino)+'</b>'
+    + '<br>'+esc(o.tipo)+(cp?' · '+esc(cp):'')+(o.fechanecesidad?' · Para el '+esc(fechaDMA(o.fechanecesidad)):'')
+    + (o.comentarios?'<div class="vj-com">💬 '+esc(o.comentarios)+'</div>':'');
+  document.getElementById('vjOpciones').innerHTML = '<div class="vj-sol">Buscando los viajes…</div>';
+  vjPintarAvisos();
+  document.getElementById('modalViaje').classList.add('visible');
+  vjLeer(o).then(function(r){ if (n===vj.pedido) vjPintar(r); }).catch(function(e){ if (n===vj.pedido) vjErrorRed(e); });
+}
+window.abrirViaje = abrirViaje;
+function cerrarViaje(){ if (vj.ocupado) return; vj.pedido++; document.getElementById('modalViaje').classList.remove('visible'); }
+document.getElementById('vjCerrar').addEventListener('click', cerrarViaje);
+document.getElementById('modalViaje').addEventListener('click', function(e){ if (e.target===this) cerrarViaje(); });
+document.addEventListener('keydown', function(e){ if (e.key==='Escape') cerrarViaje(); });
+document.getElementById('vjOpciones').addEventListener('change', vjPintarAvisos);
+document.getElementById('vjAgregar').addEventListener('click', function(){
+  var v = vjElegido(), o = solicitudes.find(function(x){ return x.id===vj.id; }), btn = this;
+  if (!v || !o || vj.ocupado) return;
+  vj.ocupado = true; btn.disabled = true; btn.textContent = 'Agregando...';
+  function fin(){ vj.ocupado = false; btn.textContent = 'Agregar al viaje'; vjPintarAvisos(); }
+  // Se vuelve a leer justo antes de guardar: si la solicitud o el viaje cambió, no se agrega
+  vjLeer(o).then(function(r){
+    var ok = r.sol && r.sol.estado==='PENDIENTE' && r.viajes.some(function(x){ return vjClave(x)===vjClave(v); });
+    if (!ok){ fin(); vjPintar(r, 'Ese viaje cambió o ya se cerró. No se agregó; elige otro.', 'ninguno'); recargarCambios(); return; }
+    return rpc('mov_programar_lote', { p_ids:[o.id], p_chofer:v.ch, p_fecha:v.f }).then(function(x){
+      fin();
+      if (x && x.ok){
+        delete seleccion[o.id];
+        cerrarViaje();
+        mostrarToast(o.id+' agregada al viaje de '+v.ch+' · '+vjDia(v.f),'exito');
+        setTimeout(recargarCambios, 100);
+      } else mostrarToast((x&&x.msg)?x.msg:'Error al programar','error');
+    });
+  }).catch(function(e){ fin(); mostrarToast((e&&e.message)||'Error al programar','error'); });
+});
 
 // ---------- Exportar a Excel (lo que está filtrado en pantalla) ----------
 document.getElementById('btnExcel').addEventListener('click', function(){
