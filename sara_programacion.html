@@ -703,6 +703,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .b-espera{background:#FEF3C7; color:#92400E;}
   .b-reprog{background:var(--monetario); color:#fff;}
   .b-fh{background:#EDE9FE; color:#5B21B6; font-size:9.5px;}
+  .b-arrastrada.reciente{background:#FEF3C7 !important; color:#92400E !important;}
   .b-arrastrada{background:var(--alerta); color:#fff; font-size:9.5px;}
   .fila-check{display:flex; align-items:flex-start; gap:8px; margin-top:14px;}
   .fila-check input{width:16px; height:16px; margin-top:2px; cursor:pointer; accent-color:var(--monetario);}
@@ -1258,7 +1259,7 @@ function render(){
       + '<td style="white-space:nowrap">'+accionesFila+'</td>'
       + '<td class="fh">'+o.fecha
         +(o.fuerahorario==='SI'?'<br><span class="badge b-fh" title="Se solicitó después de las 4:00pm">⏰ FUERA DE HORARIO</span>':'')
-        +(o.fuerahorario==='SI' && o.estado==='PENDIENTE' && esDeOtroDia(o.fecha)?'<br><span class="badge b-arrastrada" title="Llegó fuera de horario y sigue sin programarse desde entonces — priorizar">⏳ PENDIENTE DESDE '+haceDias(diasDesde(o.fecha)).toUpperCase()+'</span>':'')
+        +(o.estado==='PENDIENTE' && esDeOtroDia(o.fecha)?'<br><span class="badge b-arrastrada'+(diasDesde(o.fecha)>7?'':' reciente')+'" title="Sigue sin programarse desde que se solicitó">⏳ PENDIENTE DESDE '+haceDias(diasDesde(o.fecha)).toUpperCase()+'</span>':'')
         +'</td>'
       + '<td class="fh">'+(fechaDMA(o.fechanecesidad)||'—')+(estaVencida(o)?'<br><span class="badge b-lock" title="La fecha en que se necesitaba ya pasó y sigue sin cerrarse">⚠️ venció '+haceDias(diasDesde(o.fechanecesidad))+'</span>':'')+'</td>'
       + '<td>'+badgeServ+'</td>'

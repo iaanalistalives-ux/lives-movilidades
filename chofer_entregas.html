@@ -235,6 +235,13 @@ html.lsDecide{background:#F1F6F4}
   .toast.aviso{display:block; background:#92400E; color:#fff;}
   .gps-nota{font-size:11px; color:var(--gris); text-align:center; margin-top:6px;}
   footer{text-align:center; color:var(--gris); font-size:11px; padding:16px;}
+  /* 02/12/2026 · Sin cerrar de días anteriores */
+  .at-btn{width:100%; margin-top:6px; padding:14px 16px; border:1.5px solid #F59E0B; border-radius:12px; background:#FFFBEB; color:#92400E; font-size:15px; font-weight:700; text-align:left; cursor:pointer;}
+  .at-cuerpo{margin-top:12px;}
+  .at-cuerpo .card{border-left-color:#F59E0B;}
+  .at-dia{font-size:13px; font-weight:700; color:#92400E; margin-bottom:8px;}
+  .at-mas{width:100%; padding:13px; border:1.5px solid var(--borde); border-radius:9px; background:#fff; color:var(--petroleo); font-size:14px; font-weight:700; cursor:pointer;}
+
   /* 02/12/2026 · Vista de PC (1000 px o más y con mouse): solo para ver. En celular o equipo táctil nada cambia. */
   #pcVista{display:none;}
   html.pcVer .contenedor, html.pcVer .contenedor ~ footer{display:none;}
@@ -304,6 +311,7 @@ html.lsDecide{background:#F1F6F4}
 
   <div class="resumen" id="resumen"></div>
   <div id="lista"></div>
+  <div id="atrasadas"></div>
 </div>
 
 <div id="pcVista">
@@ -396,9 +404,10 @@ window.procesarChoferes = procesarChoferes;
 
 document.getElementById('selChofer').addEventListener('change', function(){
   choferActual = this.value;
+  atAbierto = false;
   try{ localStorage.setItem('lives_chofer', choferActual); }catch(e){}
   if(choferActual){ cargarRuta(); cargarEstadoJornada(); }
-  else { document.getElementById('lista').innerHTML=''; document.getElementById('resumen').innerHTML=''; document.getElementById('jornada').className='jornada'; }
+  else { document.getElementById('lista').innerHTML=''; document.getElementById('resumen').innerHTML=''; document.getElementById('atrasadas').innerHTML=''; document.getElementById('jornada').className='jornada'; }
 });
 document.getElementById('btnRefrescar').addEventListener('click', function(){
   if(choferActual) cargarRuta(); else mostrarToast('Selecciona tu nombre primero','error');
@@ -510,6 +519,7 @@ window.respDeshacerBase = function(r){
 
 // ---------- Cargar ruta del chofer (Apps Script: inmune a filtros visuales del Sheet) ----------
 function cargarRuta(){
+  document.getElementById('atrasadas').innerHTML='';
   document.getElementById('lista').innerHTML='<div class="vacio">Cargando tu ruta...</div>';
   rpc('mov_ruta_chofer', { p_chofer: choferActual }).then(function(lista){
     // Misma forma de fila que usaba el Apps Script (columnas de la pestaña SOLICITUDES).
@@ -546,6 +556,7 @@ function esFechaHoy(v){
 function procesarRuta(json){
   solicitudes = [];
   var pendientesOtroDia = 0;
+  atrasadas = [];
   var chN = normalizar(choferActual);
   try{
     var todas = (json && json.filas) ? json.filas : [];
@@ -558,11 +569,12 @@ function procesarRuta(json){
       // Solo se muestra lo programado para HOY. Lo de otros días queda oculto hasta su fecha.
       // Excepción: si ya está EN_ESPERA (el chofer ya llegó y quedó pendiente de cerrar),
       // siempre se muestra sin importar la fecha — ocultarlo dejaría una entrega a medias sin cómo cerrarla.
+      var esAtrasada = false;
       if (estado !== 'EN_ESPERA' && !esFechaHoy(fechaprog)){
-        pendientesOtroDia++;
-        return;
+        esAtrasada = /^\d{4}-\d{2}-\d{2}/.test(fechaprog) && fechaprog.slice(0,10) < fechaHoyISO();
+        if (!esAtrasada){ pendientesOtroDia++; return; }
       }
-      solicitudes.push({
+      (esAtrasada ? atrasadas : solicitudes).push({
         id:String(row[0]||''), tipo:String(row[4]||''),
         cantidad:String(row[5]||''), peso:String(row[6]||''),
         destino:String(row[7]||''), distrito:String(row[8]||''),
@@ -584,9 +596,56 @@ function procesarRuta(json){
     if(a.zona!==b.zona) return a.zona<b.zona?-1:1;
     return a.num-b.num;
   });
+  atrasadas.sort(function(a,b){ return a.fechaprog !== b.fechaprog ? (a.fechaprog < b.fechaprog ? 1 : -1) : b.num - a.num; });   // lo más reciente primero
+  atVer = 10;
   render();
+  pintarAtrasadas();
 }
 window.procesarRuta = procesarRuta;
+
+// ---------- Sin cerrar de días anteriores (02/12/2026) ----------
+// Se cierran sin GPS a propósito: el chofer ya no está en el punto y el kilometraje de hoy no debe contarlas.
+var atrasadas = atrasadas || [], atAbierto = false, atVer = 10;
+function escA(t){ return String(t==null?'':t).replace(/[&<>"']/g, function(x){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]; }); }
+function dmaA(f){ return f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4); }
+function pintarAtrasadas(){
+  var cont = document.getElementById('atrasadas');
+  if(!atrasadas.length || !choferActual){ cont.innerHTML=''; return; }
+  var h = '<button type="button" class="at-btn" onclick="atAbierto=!atAbierto;pintarAtrasadas()">⚠️ '+atrasadas.length+' sin cerrar de días anteriores '+(atAbierto?'▲':'▼')+'</button>';
+  if(atAbierto){
+    h += '<div class="at-cuerpo">' + atrasadas.slice(0,atVer).map(function(o){
+      var rec = o.servicio==='RECOJO', tra = o.servicio==='TRASLADO', id = escA(o.id);
+      return '<div class="card" id="card-'+id+'"><div class="top"><span class="id">'+id+'</span><span class="badge-serv '+(tra?'traslado':rec?'recojo':'envio')+'">'+(tra?'TRASLADO':rec?'RECOJO':'ENVÍO')+'</span></div>'
+        + '<div class="at-dia">Programada para el '+dmaA(o.fechaprog)+'</div>'
+        + '<div class="destino">'+(tra?escA(o.origen)+' → ':'')+escA(o.destino)+'</div><div class="distrito">'+escA(o.distrito)+'</div>'
+        + '<div class="datos"><b>Tipo:</b> '+escA(o.tipo)+'<br><b>Área:</b> '+escA(o.area)+'</div>'
+        + '<div class="acciones"><button type="button" class="btn-entregado" onclick="cerrarAtrasada(\''+id+'\',true)">✓ '+(tra?'Traslado hecho':rec?'Sí se recogió':'Sí se entregó')+'</button>'
+        + '<button type="button" class="btn-noentregado" onclick="mostrarMotivo(\''+id+'\')">No se pudo</button></div>'
+        + '<div class="motivo-box" id="motivo-'+id+'"><textarea id="txtmotivo-'+id+'" placeholder="¿Por qué no se pudo? (obligatorio)"></textarea>'
+        + '<button type="button" class="confirmar" onclick="cerrarAtrasada(\''+id+'\',false)">Confirmar</button></div></div>';
+    }).join('') + (atrasadas.length>atVer ? '<button type="button" class="at-mas" onclick="atVer+=10;pintarAtrasadas()">Ver 10 más</button>' : '') + '</div>';
+  }
+  cont.innerHTML = h;
+}
+function cerrarAtrasada(id, hecho){
+  var o = atrasadas.find(function(x){ return x.id===id; }), card = document.getElementById('card-'+id);
+  if(!o || !card) return;
+  var motivo = hecho ? '' : document.getElementById('txtmotivo-'+id).value.trim();
+  if(!hecho && !motivo){ mostrarToast('Escribe el motivo','error'); return; }
+  if(hecho && !confirm('¿Seguro que '+id+' ('+o.destino+', del '+dmaA(o.fechaprog)+') sí se hizo?')) return;
+  var btns = card.querySelectorAll('button'), chofer = choferActual;
+  btns.forEach(function(b){ b.disabled = true; });
+  rpc('mov_entregar', { p_id:id, p_chofer:chofer, p_estado: hecho ? 'ENTREGADO' : 'NO ENTREGADO', p_motivo:motivo, p_lat:'', p_lng:'' }).then(function(r){
+    if(!(r && r.ok)) throw new Error((r&&r.msg)?r.msg:'Error al registrar');
+    mostrarToast('Registrado: '+(r.msg||'ok'),'exito');
+    if(chofer !== choferActual) return;
+    atrasadas = atrasadas.filter(function(x){ return x.id!==id; });
+    pintarAtrasadas();
+  }).catch(function(e){
+    mostrarToast(e.message,'error');
+    btns.forEach(function(b){ b.disabled = false; });
+  });
+}
 
 function render(){
   var lista = document.getElementById('lista');
