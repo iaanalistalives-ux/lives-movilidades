@@ -863,11 +863,11 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
         <th>Servicio</th>
         <th>Prioridad</th>
         <th>Área</th>
-        <th>Base LIVES</th>
+        <th>Sale de</th>
+        <th>Llega a</th>
         <th>Tipo</th>
         <th>Cant / Peso</th>
-        <th>Punto (destino/recojo)</th>
-        <th>Distrito</th>
+        <th title="Distrito del punto externo; en traslados, el de llegada">Distrito</th>
         <th>Zona</th>
         <th>Estado</th>
         <th>Chofer</th>
@@ -1202,6 +1202,12 @@ function badgeEstado(e){
   return '<span class="badge b-pend">'+e+'</span>';
 }
 
+// 🏠 base LIVES (Barranco o Chorrillos) · 📍 taller o proveedor
+function lugar(n){
+  if (!n) return '—';
+  var base = /^(BARRANCO|CHORRILLOS)(\s*-\s*LIVES)?$/i.test(n);
+  return '<span title="'+(base?'Base LIVES':'Taller o proveedor')+'">'+(base?'🏠 ':'📍 ')+esc(n)+'</span>';
+}
 // Aviso bajo el punto: ya hay un viaje programado para hoy o después (el más próximo; el resto al pasar el mouse)
 function avisoViaje(lista){
   function dm(f){ return f.slice(8,10)+'/'+f.slice(5,7); }
@@ -1231,11 +1237,9 @@ function render(){
         : o.servicio==='TRASLADO'
         ? '<span class="badge b-traslado">TRASLADO</span>'
         : '<span class="badge b-envio">ENVÍO</span>';
-    var flechaBase = o.servicio==='RECOJO'
-        ? '<span style="font-size:11px;color:#9CA3AF">→ '+o.origen+'</span>'
-        : o.servicio==='TRASLADO'
-        ? '<span style="font-size:11px;color:#9CA3AF">(punto externo)</span>'
-        : '<span style="font-size:11px;color:#9CA3AF">'+o.origen+' →</span>';
+    // Recojo: sale del punto y llega a la base. Envío y traslado: sale del origen y llega al destino. El aviso de viaje va con el punto.
+    var esRec = o.servicio==='RECOJO';
+    var celBase = lugar(o.origen), celPunto = lugar(o.destino)+(viajes?avisoViaje(viajes):'');
     var ubicHtml = '';
     if (o.ubicacionllegada) ubicHtml += '<a href="'+o.ubicacionllegada+'" target="_blank" class="btn-ubic llegada" title="Ubicación de llegada">📍L</a> ';
     if (o.ubicacion) ubicHtml += '<a href="'+o.ubicacion+'" target="_blank" class="btn-ubic" title="Ubicación de entrega/cierre">📍E</a> ';
@@ -1269,10 +1273,10 @@ function render(){
       + '<td>'+badgeServ+'</td>'
       + '<td>'+(o.prioridad==='SI'?'<span class="badge b-urg">URGENTE</span>':'<span style="color:#9CA3AF">Normal</span>')+'</td>'
       + '<td>'+o.area+'</td>'
-      + '<td>'+o.origen+' '+flechaBase+'</td>'
+      + '<td class="destino-col">'+(esRec?celPunto:celBase)+'</td>'
+      + '<td class="destino-col">'+(esRec?celBase:celPunto)+'</td>'
       + '<td>'+o.tipo+'</td>'
       + '<td>'+cantPeso+'</td>'
-      + '<td class="destino-col">'+o.destino+(viajes?avisoViaje(viajes):'')+'</td>'
       + '<td>'+o.distrito+'</td>'
       + '<td><span class="badge b-zona">'+o.zona+'</span></td>'
       + '<td>'+badgeEstado(o.estado)+(o.reprogramado==='SI'?' <span class="badge b-reprog" title="Esta solicitud fue reprogramada: cambió una fecha ya asignada">🔁 REPROGRAMADO</span>':'')+(o.motivo?'<br><span style="font-size:11px;color:#991B1B">'+o.motivo+'</span>':'')+(o.estado==='CANCELADO'?'<br><span style="font-size:11px;color:#6B7280">'+o.hcancelacion+(o.motivocancelacion?' · '+o.motivocancelacion:'')+'</span>':'')+'</td>'
@@ -1473,9 +1477,9 @@ document.getElementById('btnExcel').addEventListener('click', function(){
     return {
       'ID': o.id, 'Fecha/Hora Solicitud': o.fecha, 'Servicio': o.servicio,
       'Prioridad': o.prioridad==='SI'?'URGENTE':'Normal', 'Área': o.area,
-      'Base LIVES': o.origen, 'Tipo': o.tipo,
+      'Sale de': o.servicio==='RECOJO'?o.destino:o.origen, 'Llega a': o.servicio==='RECOJO'?o.origen:o.destino, 'Tipo': o.tipo,
       'Cantidad/Peso': o.tipo==='CARGA'?(o.peso+' kg'):(o.cantidad+' und'),
-      'Punto': o.destino, 'Distrito': o.distrito, 'Zona': o.zona,
+      'Distrito': o.distrito, 'Zona': o.zona,
       'Estado': o.estado, 'Chofer': o.chofer, 'Fecha Programada': o.fechaprog,
       'Hora Programación': o.hprog, 'Hora Llegada': o.hllegada, 'Hora Entrega': o.hentrega,
       'Fecha Necesaria': o.fechanecesidad, 'Motivo No Entrega': o.motivo,
