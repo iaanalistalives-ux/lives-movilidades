@@ -557,6 +557,28 @@ function sbPedir(ruta, opciones){
 }
 function rpc(fn, args){ return sbPedir('/rest/v1/rpc/' + fn, { method:'POST', body: JSON.stringify(args || {}) }); }
 // Lee una tabla completa por páginas de 1000 (Supabase entrega como máximo 1000 por vez).
+// Lee mov_solicitudes por tramos de número, todos a la vez. Por tramos (y no por páginas) para que ninguna
+// solicitud se salte si otra persona cambia algo mientras se lee. El último tramo es abierto: siempre entra lo nuevo.
+function leerSolRangos(campos, filtros){
+  var CL = 'lives_mov_tramos', k = 5;
+  try { k = Math.min(60, Math.max(5, parseInt(localStorage.getItem(CL), 10) || 5)); } catch(e){}
+  function pedir(cond){
+    return sbPedir('/rest/v1/mov_solicitudes?select=' + campos + (filtros || '') + cond + '&order=num.asc&limit=1000').then(function(r){ return r || []; });
+  }
+  function abierto(desde){
+    return pedir('&num=gte.' + desde).then(function(r){
+      return r.length === 1000 ? abierto(r[999].num + 1).then(function(m){ return r.concat(m); }) : r;
+    });
+  }
+  var ps = [];
+  for (var i = 0; i < k; i++) ps.push(pedir((i ? '&num=gte.' + (i*1000) : '') + '&num=lt.' + ((i+1)*1000)));
+  ps.push(abierto(k*1000));
+  return Promise.all(ps).then(function(l){
+    var t = [].concat.apply([], l), u = t[t.length-1];
+    try { if (u && u.num >= (k+1)*1000) localStorage.setItem(CL, Math.floor(u.num/1000)); } catch(e){}
+    return t;
+  });
+}
 function leerTodo(tabla, orden){
   var todas = [];
   function pagina(desde){
@@ -1184,7 +1206,7 @@ function consultarEstado(){
     var serv = esPC() ? document.getElementById('consultaServicio').value : '', est = esPC() ? filtroEstado : '', g = '';
     if (serv) g += '&tipo_servicio=eq.' + encodeURIComponent(serv);
     if (est) g += '&estado=eq.' + encodeURIComponent(est);
-    fuente = Promise.all([leerSolicitudes(g, '*', g ? 0 : TOPE), leerSolicitudes('', 'estado,tipo_servicio')]);
+    fuente = Promise.all([leerSolicitudes(g, '*', g ? 0 : TOPE), leerSolRangos('num,estado,tipo_servicio')]);
   }
   fuente.then(function(r){
     if (pedido !== consultaN) return;

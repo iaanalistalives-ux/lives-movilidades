@@ -608,7 +608,6 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
 <!-- ===== fin lives-portal-obligatorio v2 ===== -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Programación de Movilidades — LIVES</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{
     --petroleo:#0E3B36; --esmeralda:#10B981; --alerta:#DC2626;
@@ -910,6 +909,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
     </tbody>
   </table>
   </div>
+<div id="finTabla" aria-hidden="true" style="height:1px"></div>
 </div>
 
 <div class="modal-overlay" id="modalEditar">
@@ -1012,6 +1012,28 @@ function sbPedir(ruta, opciones){
 }
 function rpc(fn, args){ return sbPedir('/rest/v1/rpc/' + fn, { method:'POST', body: JSON.stringify(args || {}) }); }
 // Lee una tabla completa por páginas de 1000 (Supabase entrega como máximo 1000 por vez).
+// Lee mov_solicitudes por tramos de número, todos a la vez. Por tramos (y no por páginas) para que ninguna
+// solicitud se salte si otra persona cambia algo mientras se lee. El último tramo es abierto: siempre entra lo nuevo.
+function leerSolRangos(campos, filtros){
+  var CL = 'lives_mov_tramos', k = 5;
+  try { k = Math.min(60, Math.max(5, parseInt(localStorage.getItem(CL), 10) || 5)); } catch(e){}
+  function pedir(cond){
+    return sbPedir('/rest/v1/mov_solicitudes?select=' + campos + (filtros || '') + cond + '&order=num.asc&limit=1000').then(function(r){ return r || []; });
+  }
+  function abierto(desde){
+    return pedir('&num=gte.' + desde).then(function(r){
+      return r.length === 1000 ? abierto(r[999].num + 1).then(function(m){ return r.concat(m); }) : r;
+    });
+  }
+  var ps = [];
+  for (var i = 0; i < k; i++) ps.push(pedir((i ? '&num=gte.' + (i*1000) : '') + '&num=lt.' + ((i+1)*1000)));
+  ps.push(abierto(k*1000));
+  return Promise.all(ps).then(function(l){
+    var t = [].concat.apply([], l), u = t[t.length-1];
+    try { if (u && u.num >= (k+1)*1000) localStorage.setItem(CL, Math.floor(u.num/1000)); } catch(e){}
+    return t;
+  });
+}
 function leerTodo(tabla, orden){
   var todas = [];
   function pagina(desde){
@@ -1095,19 +1117,71 @@ function finEspera(){
   if (typeof actualizarFlechasTabla === 'function') actualizarFlechasTabla();
 }
 setTimeout(function(){ document.getElementById('esperaLives').classList.remove('completa'); }, 15000);
+// Al abrir se traen solo las abiertas (pendientes, programadas y en espera). Las cerradas llegan después, sin hacer esperar.
+var SOL_ABIERTAS = '&or=(estado.is.null,estado.in.(PENDIENTE,PROGRAMADO,EN_ESPERA))';
+var SOL_CERRADAS = '&estado=not.in.(PENDIENTE,PROGRAMADO,EN_ESPERA)';
+var crudas = {}, idsAbiertas = {}, cargado = false, cerradasListas = false, cerradasError = '', cargaN = 0, recargas = 0;
+function necesitaCerradas(){ return !cerradasListas && ['PENDIENTE','PROGRAMADO','EN_ESPERA'].indexOf(filtro.estado) < 0; }
+function ponerAbiertas(lista){
+  idsAbiertas = {};
+  lista.forEach(function(s){ crudas[s.id] = s; idsAbiertas[s.id] = true; });
+}
+function mostrarSolicitudes(conservar){
+  var l = Object.keys(crudas).map(function(id){ return crudas[id]; }).sort(function(a,b){ return a.num - b.num; });
+  procesarSolicitudes({ filas: l.map(filaSolicitud) }, conservar);
+}
 function cargarSolicitudes(){
+  var n = ++cargaN;
+  crudas = {}; cargado = false; cerradasListas = false; cerradasError = '';
   document.body.classList.add('esperando');
-  leerTodo('mov_solicitudes', 'num.asc').then(function(lista){
-    procesarSolicitudes({ filas: lista.map(filaSolicitud) });
+  leerSolRangos('*', SOL_ABIERTAS).then(function(lista){
+    if (n !== cargaN) return;
+    ponerAbiertas(lista); cargado = true;
+    mostrarSolicitudes();
     finEspera();
+    cargarCerradas();
   }).catch(function(e){
+    if (n !== cargaN) return;
     finEspera();
     document.getElementById('cuerpo').innerHTML='<tr><td colspan="21" class="vacio">' + esc(e.message) +
       ' <button type="button" onclick="cargarSolicitudes()">Reintentar</button></td></tr>';
   });
 }
+function cargarCerradas(){
+  var n = cargaN, rec = recargas;
+  cerradasError = '';
+  if (necesitaCerradas()) render();
+  leerSolRangos('*', SOL_CERRADAS).then(function(lista){
+    if (n !== cargaN) return;
+    // si hubo una recarga mientras tanto, lo que ya se leyó es más nuevo
+    lista.forEach(function(s){ if (!crudas[s.id] || rec === recargas) crudas[s.id] = s; });
+    var esperaba = necesitaCerradas();
+    cerradasListas = true;
+    mostrarSolicitudes(!esperaba);
+    if (esperaba) finEspera();
+  }).catch(function(e){ if (n !== cargaN) return; cerradasError = e.message || 'Error'; render(); });
+}
+window.cargarCerradas = cargarCerradas;
+// Después de guardar: relee las abiertas y, por su ID, las que dejaron de estarlo (las cambie quien las cambie), sin tapar la tabla.
+function recargarCambios(){
+  if (!cargado){ cargarSolicitudes(); return; }
+  var n = cargaN, antes = idsAbiertas, r = ++recargas;
+  leerSolRangos('*', SOL_ABIERTAS).then(function(lista){
+    var hay = {}; lista.forEach(function(s){ hay[s.id] = true; });
+    var ids = Object.keys(antes).filter(function(id){ return !hay[id]; }), ps = [];
+    for (var i = 0; i < ids.length; i += 60)
+      ps.push(sbPedir('/rest/v1/mov_solicitudes?select=*&id=in.(' + ids.slice(i, i+60).map(encodeURIComponent).join(',') + ')'));
+    return Promise.all(ps).then(function(l){
+      if (n !== cargaN || r !== recargas) return;
+      ids.forEach(function(id){ delete crudas[id]; });
+      [].concat.apply([], l).forEach(function(s){ crudas[s.id] = s; });
+      ponerAbiertas(lista);
+      mostrarSolicitudes(true);
+    });
+  }).catch(function(){ if (n === cargaN && r === recargas) cargarSolicitudes(); });
+}
 
-function procesarSolicitudes(json){
+function procesarSolicitudes(json, conservar){
   solicitudes = [];
   viajesPunto = {};
   var hoyViaje = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -1157,7 +1231,7 @@ function procesarSolicitudes(json){
       }
     });
   }catch(e){}
-  render();
+  render(conservar);
 }
 window.procesarSolicitudes = procesarSolicitudes;
 
@@ -1188,7 +1262,7 @@ function contarEstados(){
   solicitudes.forEach(function(o){ if (pasaOtros(o)){ n[o.estado] = (n[o.estado]||0)+1; tot++; } });
   document.querySelectorAll('.btn-estado').forEach(function(b){
     var e = b.getAttribute('data-estado');
-    b.querySelector('b').textContent = (e==='TODOS' ? tot : (n[e]||0)).toLocaleString('en-US');
+    b.querySelector('b').textContent = (!cerradasListas && ['PENDIENTE','PROGRAMADO','EN_ESPERA'].indexOf(e) < 0) ? '…' : (e==='TODOS' ? tot : (n[e]||0)).toLocaleString('en-US');
   });
 }
 function pasaFiltros(o){
@@ -1263,14 +1337,62 @@ function avisoViaje(lista){
   return '<br><span class="badge b-viaje" title="'+esc(det)+'">🚚 Ya hay viaje: '+dm(l[0].f)+' · '+esc(String(l[0].ch||'sin chofer').split(' ')[0])+(l.length>1?' (+'+(l.length-1)+')':'')+'</span>';
 }
 
-function render(){
+// Se dibuja por partes: las primeras filas al instante y las demás al bajar. Nada se esconde: marcar todas y el Excel usan la lista completa.
+var LOTE = 150, listaActual = [], dibujadas = 0;
+function render(conservar){
   contarEstados();
-  var lista = ordenar(solicitudes.filter(pasaFiltros));
+  var espera = !cargado || (necesitaCerradas() && !cerradasError);
+  document.body.classList.toggle('esperando', espera);
+  listaActual = ordenar(solicitudes.filter(pasaFiltros));
   var cuerpo = document.getElementById('cuerpo');
-  if (!lista.length){
+  if (necesitaCerradas() && cerradasError){
+    listaActual = []; dibujadas = 0;
+    cuerpo.innerHTML = '<tr><td colspan="21" class="vacio">' + esc(cerradasError) + ' <button type="button" onclick="cargarCerradas()">Reintentar</button></td></tr>';
+    actualizarResumen(); actualizarBarra(); return;
+  }
+  if (!listaActual.length){
+    dibujadas = 0;
     cuerpo.innerHTML = '<tr><td colspan="21" class="vacio">No hay solicitudes con estos filtros.</td></tr>';
     actualizarResumen(); actualizarBarra(); return;
   }
+  var hasta = conservar === true ? Math.max(LOTE, dibujadas) : LOTE;
+  cuerpo.innerHTML = filasHTML(listaActual.slice(0, hasta));
+  dibujadas = Math.min(hasta, listaActual.length);
+  actualizarResumen(); actualizarBarra();
+  actualizarFlechasTabla();
+  setTimeout(revisarMas, 0);
+}
+function dibujarMas(n){
+  if (dibujadas >= listaActual.length) return;
+  document.getElementById('cuerpo').insertAdjacentHTML('beforeend', filasHTML(listaActual.slice(dibujadas, dibujadas + n)));
+  dibujadas = Math.min(dibujadas + n, listaActual.length);
+  actualizarFlechasTabla();
+}
+// Si el final de lo dibujado está cerca de lo que se ve, agrega otro lote
+var vigiaFin = null;
+function revisarMas(){
+  if (!vigiaFin || dibujadas >= listaActual.length) return;
+  var f = document.getElementById('finTabla'); vigiaFin.unobserve(f); vigiaFin.observe(f);
+}
+(function(){
+  var f = document.getElementById('finTabla');
+  if (window.IntersectionObserver){
+    vigiaFin = new IntersectionObserver(function(es){
+      if (es[es.length-1].isIntersecting && dibujadas < listaActual.length){ dibujarMas(LOTE); revisarMas(); }
+    }, { rootMargin:'1200px 0px' });
+    vigiaFin.observe(f);
+  } else LOTE = 1e9;
+  window.addEventListener('beforeprint', function(){ dibujarMas(1e9); });
+})();
+document.getElementById('cuerpo').addEventListener('change', function(e){
+  var ch = e.target;
+  if (!ch.classList || !ch.classList.contains('chk-fila')) return;
+  var id = ch.getAttribute('data-id');
+  if (ch.checked) seleccion[id]=true; else delete seleccion[id];
+  ch.closest('tr').classList.toggle('sel', ch.checked);
+  actualizarBarra();
+});
+function filasHTML(lista){
   var html = '';
   lista.forEach(function(o){
     var esPend = o.estado === 'PENDIENTE';
@@ -1335,17 +1457,7 @@ function render(){
       + '<td style="white-space:nowrap">'+ubicHtml+'</td>'
       + '</tr>';
   });
-  cuerpo.innerHTML = html;
-  document.querySelectorAll('.chk-fila').forEach(function(ch){
-    ch.addEventListener('change', function(){
-      var id = this.getAttribute('data-id');
-      if (this.checked) seleccion[id]=true; else delete seleccion[id];
-      this.closest('tr').classList.toggle('sel', this.checked);
-      actualizarBarra();
-    });
-  });
-  actualizarResumen(); actualizarBarra();
-  actualizarFlechasTabla();
+  return html;
 }
 
 function actualizarResumen(){
@@ -1394,7 +1506,7 @@ window.respProgramar = function(r){
     mostrarToast(r.msg || 'Ruta programada','exito');
     seleccion = {};
     document.getElementById('selChofer').value='';
-    setTimeout(cargarSolicitudes, 600);
+    setTimeout(recargarCambios, 100);
   } else {
     mostrarToast((r&&r.msg)?r.msg:'Error al programar','error');
   }
@@ -1487,7 +1599,7 @@ window.respEditar = function(r){
   if (r && r.ok){
     mostrarToast(r.msg||'Actualizado','exito');
     document.getElementById('modalEditar').classList.remove('visible');
-    setTimeout(cargarSolicitudes, 500);
+    setTimeout(recargarCambios, 100);
   } else {
     mostrarToast((r&&r.msg)?r.msg:'Error al actualizar','error');
   }
@@ -1500,7 +1612,7 @@ function revertirSolicitud(id){
     .then(function(r){ window.respRevertir(r); }, function(e){ window.respRevertir(comoRespuesta(e)); });
 }
 window.respRevertir = function(r){
-  if (r && r.ok){ mostrarToast(r.msg||'Revertido a pendiente','exito'); setTimeout(cargarSolicitudes, 500); }
+  if (r && r.ok){ mostrarToast(r.msg||'Revertido a pendiente','exito'); setTimeout(recargarCambios, 100); }
   else { mostrarToast((r&&r.msg)?r.msg:'Error al revertir','error'); }
 };
 
@@ -1513,12 +1625,13 @@ function cancelarSolicitud(id){
     .then(function(r){ window.respCancelar(r); }, function(e){ window.respCancelar(comoRespuesta(e)); });
 }
 window.respCancelar = function(r){
-  if (r && r.ok){ mostrarToast(r.msg||'Solicitud cancelada','exito'); setTimeout(cargarSolicitudes, 500); }
+  if (r && r.ok){ mostrarToast(r.msg||'Solicitud cancelada','exito'); setTimeout(recargarCambios, 100); }
   else { mostrarToast((r&&r.msg)?r.msg:'Error al cancelar','error'); }
 };
 
 // ---------- Exportar a Excel (lo que está filtrado en pantalla) ----------
 document.getElementById('btnExcel').addEventListener('click', function(){
+  if (!cargado || necesitaCerradas()){ mostrarToast('Espera un momento: los datos aún se están cargando','error'); return; }
   var lista = ordenar(solicitudes.filter(pasaFiltros));
   if (!lista.length){ mostrarToast('No hay datos para exportar con estos filtros','error'); return; }
   var filas = lista.map(function(o){
@@ -1618,17 +1731,23 @@ document.getElementById('btnLimpiarFechaNecesaria').addEventListener('click', fu
   filtro.fechanecesaria = '';
   render();
 });
-document.getElementById('buscar').addEventListener('input', function(){ filtro.buscar=this.value; render(); });
+var esperaBuscar = null;
+document.getElementById('buscar').addEventListener('input', function(){
+  var v = this.value; clearTimeout(esperaBuscar);
+  esperaBuscar = setTimeout(function(){ filtro.buscar = v; render(); }, 220);
+});
 document.getElementById('btnRefresh').addEventListener('click', cargarSolicitudes);
 document.getElementById('btnLimpiar').addEventListener('click', function(){
   seleccion={}; render();
 });
 document.getElementById('chkTodos').addEventListener('change', function(){
   var marcar = this.checked;
+  listaActual.forEach(function(o){
+    if (o.estado !== 'PENDIENTE') return;
+    if (marcar) seleccion[o.id]=true; else delete seleccion[o.id];
+  });
   document.querySelectorAll('.chk-fila').forEach(function(ch){
-    var id = ch.getAttribute('data-id');
     ch.checked = marcar;
-    if (marcar) seleccion[id]=true; else delete seleccion[id];
     ch.closest('tr').classList.toggle('sel', marcar);
   });
   actualizarBarra();
@@ -2179,6 +2298,8 @@ button.lsTemaBtn .lsTemaTxt{display:none;font-size:13px;font-weight:700}
 <!-- ===== lives-excel-reporte v1.4 · 2026-10-09 · botón "Descargar Excel" con formato de reporte LIVES (estándar lives-excel).
      Hoja Resumen = lo que se ve en pantalla con los filtros activos; hoja Detalle = cada registro del período.
      Solo agrega un botón: no cambia cálculos, datos ni guardados del tablero. ExcelJS se carga recién al presionar. ===== -->
+<!-- Librería de exportar: al final, para no frenar la carga de datos -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script id="lsXlsJs">(function(){try{
 /* ---------------------------------------------------------------- estándar lives-excel */
 var LX={PETROLEO:'FF0E3B36',SALVIA:'FF0F7A5A',SALVIA_OSC:'FF0B815E',SLATE:'FF4E6B78',WARM:'FFF1F6F4',BORDE:'FFDCE5E2',GRIS:'FF5F726C',TXT:'FF333333',
