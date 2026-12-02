@@ -742,6 +742,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   #btnCatalogo{display:none;}
   body.puede-prog #btnCatalogo{display:inline-block;}
   .btn-coment{padding:4px 10px; background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;}
+  .coment-off{display:inline-block; padding:4px 10px; font-size:13px; filter:grayscale(1) brightness(.7); opacity:.5; cursor:default;}
   .btn-coment:hover{background:#DBEAFE;}
   .btn-coment.urgente{background:#FFFBEB; color:#92400E; border-color:#FDE68A;}
   .btn-coment.urgente:hover{background:#FEF3C7;}
@@ -858,6 +859,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
         <th>Acciones</th>
         <th>Fecha / Hora solicitud</th>
         <th>Fecha necesaria</th>
+        <th>Comentarios</th>
         <th>Servicio</th>
         <th>Prioridad</th>
         <th>Área</th>
@@ -873,7 +875,6 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
         <th>H. Llegada</th>
         <th>H. Entrega</th>
         <th>Ubicación / Foto</th>
-        <th>Comentarios</th>
       </tr>
     </thead>
     <tbody id="cuerpo">
@@ -1262,6 +1263,9 @@ function render(){
         +(o.estado==='PENDIENTE' && esDeOtroDia(o.fecha)?'<br><span class="badge b-arrastrada'+(diasDesde(o.fecha)>7?'':' reciente')+'" title="Sigue sin programarse desde que se solicitó">⏳ PENDIENTE DESDE '+haceDias(diasDesde(o.fecha)).toUpperCase()+'</span>':'')
         +'</td>'
       + '<td class="fh">'+(fechaDMA(o.fechanecesidad)||'—')+(estaVencida(o)?'<br><span class="badge b-lock" title="La fecha en que se necesitaba ya pasó y sigue sin cerrarse">⚠️ venció '+haceDias(diasDesde(o.fechanecesidad))+'</span>':'')+'</td>'
+      + '<td>'+(o.comentarios
+          ? '<button class="btn-coment'+(o.prioridad==='SI'?' urgente':'')+'" onclick="abrirComentario(\''+o.id+'\')" title="Ver comentario completo">💬 Ver</button>'
+          : '<span class="coment-off" title="Sin comentario" aria-label="Sin comentario">💬</span>')+'</td>'
       + '<td>'+badgeServ+'</td>'
       + '<td>'+(o.prioridad==='SI'?'<span class="badge b-urg">URGENTE</span>':'<span style="color:#9CA3AF">Normal</span>')+'</td>'
       + '<td>'+o.area+'</td>'
@@ -1277,9 +1281,6 @@ function render(){
       + '<td class="fh">'+(o.hllegada||'—')+'</td>'
       + '<td class="fh">'+(o.hentrega||'—')+'</td>'
       + '<td style="white-space:nowrap">'+ubicHtml+'</td>'
-      + '<td>'+(o.comentarios
-          ? '<button class="btn-coment'+(o.prioridad==='SI'?' urgente':'')+'" onclick="abrirComentario(\''+o.id+'\')" title="Ver comentario completo">💬 Ver</button>'
-          : '<span style="color:#D1D5DB">—</span>')+'</td>'
       + '</tr>';
   });
   cuerpo.innerHTML = html;
