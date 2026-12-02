@@ -36,3 +36,6 @@ Según las entradas por el portal de los últimos 30 días al 21/10/2026: 3 pers
 ## Pendientes vistos al escribir esto (21/10/2026)
 - (Resuelto el 24/11/2026) El aviso del dashboard sin kilometraje ya no menciona el robot de Code.gs.
 - Los Excel propios del dashboard y de programación salen con SheetJS, sin formato LIVES.
+
+## Botones por persona (desde el 02/12/2026)
+Bloque `lives-botones` (id `lsBotJs`) en `sara_programacion.html`, `mov_dashboard.html`, `catalogos.html`; cada pantalla declara sus botones en `window.LS_BOT`. Códigos `MOV-`, `MVC-`, `MVD-` en `registra_herramientas` (modo `boton`); quién los tiene, en `bot_permisos`; puerta `bot_api`. Se manejan en el Administrador de usuarios. Mientras `libre_hoy` sea verdadero solo anotan el uso, no bloquean. Es candado de pantalla: lo que guarda conserva además su permiso. Si se cambia el texto, id u `onclick` de un botón, revisar su selector.
