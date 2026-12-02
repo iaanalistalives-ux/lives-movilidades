@@ -1124,15 +1124,25 @@ function procesarSolicitudes(json){
 window.procesarSolicitudes = procesarSolicitudes;
 
 // ---------- Orden inteligente ----------
-// Zona (agrupa ruta) -> urgente primero -> más antiguo primero (por num de ID)
+// 02/12/2026: lo último solicitado arriba (día de solicitud). Dentro del mismo día: urgente primero -> zona -> más reciente.
 function ordenar(lista){
-  return lista.slice().sort(function(a,b){
-    if (a.zona !== b.zona) return a.zona < b.zona ? -1 : 1;
-    var ua = a.prioridad==='SI'?0:1, ub = b.prioridad==='SI'?0:1;
+  function dia(o){ var f = parseFechaFlexible(o.fecha); return f ? f.getTime() : 0; }
+  return lista.map(function(o){ return { o:o, d:dia(o) }; }).sort(function(x,y){
+    if (x.d !== y.d) return y.d - x.d;
+    var a = x.o, b = y.o, ua = a.prioridad==='SI'?0:1, ub = b.prioridad==='SI'?0:1;
     if (ua !== ub) return ua-ub;
-    return a.num - b.num;
-  });
+    if (a.zona !== b.zona) return a.zona < b.zona ? -1 : 1;
+    return b.num - a.num;
+  }).map(function(x){ return x.o; });
 }
+// Días calendario transcurridos hasta hoy (hora de Lima)
+function diasDesde(str){
+  var f = parseFechaFlexible(str); if (!f) return 0;
+  var h = parseFechaFlexible(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+  return Math.round((h - f) / 86400000);
+}
+function haceDias(n){ return n === 1 ? 'ayer' : 'hace ' + n + ' días'; }
+function fechaDMA(v){ var m = String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : String(v||''); }
 
 function pasaFiltros(o){
   if (filtro.estado !== 'TODOS' && o.estado !== filtro.estado) return false;
@@ -1173,7 +1183,7 @@ function esDeOtroDia(fechaHoraStr){
   return f < hoy0;
 }
 function estaVencida(o){
-  if (o.estado==='ENTREGADO' || o.estado==='NO ENTREGADO') return false;
+  if (o.estado==='ENTREGADO' || o.estado==='NO ENTREGADO' || o.estado==='CANCELADO') return false;
   var f = parseFechaFlexible(o.fechanecesidad);
   if (!f) return false;
   var hoy = new Date(); hoy.setHours(0,0,0,0);
@@ -1248,9 +1258,9 @@ function render(){
       + '<td style="white-space:nowrap">'+accionesFila+'</td>'
       + '<td class="fh">'+o.fecha
         +(o.fuerahorario==='SI'?'<br><span class="badge b-fh" title="Se solicitó después de las 4:00pm">⏰ FUERA DE HORARIO</span>':'')
-        +(o.fuerahorario==='SI' && o.estado==='PENDIENTE' && esDeOtroDia(o.fecha)?'<br><span class="badge b-arrastrada" title="Llegó fuera de horario y sigue sin programarse desde entonces — priorizar">⏳ PENDIENTE DESDE AYER</span>':'')
+        +(o.fuerahorario==='SI' && o.estado==='PENDIENTE' && esDeOtroDia(o.fecha)?'<br><span class="badge b-arrastrada" title="Llegó fuera de horario y sigue sin programarse desde entonces — priorizar">⏳ PENDIENTE DESDE '+haceDias(diasDesde(o.fecha)).toUpperCase()+'</span>':'')
         +'</td>'
-      + '<td class="fh">'+(o.fechanecesidad||'—')+(estaVencida(o)?' <span class="badge b-lock" title="La fecha en que se necesitaba ya pasó y sigue sin cerrarse">⚠️ vencida</span>':'')+'</td>'
+      + '<td class="fh">'+(fechaDMA(o.fechanecesidad)||'—')+(estaVencida(o)?'<br><span class="badge b-lock" title="La fecha en que se necesitaba ya pasó y sigue sin cerrarse">⚠️ venció '+haceDias(diasDesde(o.fechanecesidad))+'</span>':'')+'</td>'
       + '<td>'+badgeServ+'</td>'
       + '<td>'+(o.prioridad==='SI'?'<span class="badge b-urg">URGENTE</span>':'<span style="color:#9CA3AF">Normal</span>')+'</td>'
       + '<td>'+o.area+'</td>'
