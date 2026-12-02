@@ -695,6 +695,7 @@ html.lsPoOn body>*:not(#lsPo){visibility:hidden!important}
   .b-entr{background:#D1FAE5; color:#065F46;}
   .b-noentr{background:#FEE2E2; color:#991B1B;}
   .b-cancel{background:#374151; color:#fff;}
+  .b-viaje{background:#DBEAFE; color:#1E40AF; margin-top:3px;}
   .b-lock{background:#E5E7EB; color:#374151;}
   .b-envio{background:#0E3B36; color:#fff;}
   .b-recojo{background:#F59E0B; color:#fff;}
@@ -1020,7 +1021,7 @@ function comoRespuesta(e){ return { ok:false, msg: (e && e.message) || 'Error' }
 
 var solicitudes = [];       // todas las filas
 var choferes = [];          // activos
-var puntosBloqueados = {};  // DESTINO(mayus) -> true si tiene PROGRAMADO sin cerrar
+var viajesPunto = {};       // DESTINO(mayus) -> viajes PROGRAMADO o EN_ESPERA para hoy o después: [{f:'yyyy-mm-dd', ch, n}]
 var seleccion = {};         // id -> true
 var filtro = { zona:'', urg:false, reprog:false, fh:false, estado:'PENDIENTE', tipo:'', buscar:'', chofer:'', fechanecesaria:'' };
 
@@ -1070,7 +1071,8 @@ function cargarSolicitudes(){
 
 function procesarSolicitudes(json){
   solicitudes = [];
-  puntosBloqueados = {};
+  viajesPunto = {};
+  var hoyViaje = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   try{
     var filas = (json && json.filas) ? json.filas : [];
     filas.forEach(function(row){
@@ -1109,7 +1111,12 @@ function procesarSolicitudes(json){
       o.num = (function(){ var m=o.id.match(/MOV-(\d+)/); return m?parseInt(m[1],10):9999; })();
       o.fotos = o.foto ? o.foto.split(',').map(function(u){return u.trim();}).filter(Boolean) : [];
       solicitudes.push(o);
-      if (o.estado === 'PROGRAMADO' || o.estado === 'EN_ESPERA') puntosBloqueados[o.destino.toUpperCase()] = true;
+      // Solo cuenta lo programado para hoy o después: lo atrasado sin cerrar no es un viaje por hacer.
+      if ((o.estado === 'PROGRAMADO' || o.estado === 'EN_ESPERA') && o.destino && String(row[13]||'').slice(0,10) >= hoyViaje){
+        var kv = o.destino.toUpperCase(), lv = viajesPunto[kv] = viajesPunto[kv] || [];
+        var iv = lv.find(function(v){ return v.f === String(row[13]||'').slice(0,10) && v.ch === o.chofer; });
+        if (iv) iv.n++; else lv.push({ f:String(row[13]||'').slice(0,10), ch:o.chofer, n:1 });
+      }
     });
   }catch(e){}
   render();
@@ -1183,6 +1190,14 @@ function badgeEstado(e){
   return '<span class="badge b-pend">'+e+'</span>';
 }
 
+// Aviso bajo el punto: ya hay un viaje programado para hoy o después (el más próximo; el resto al pasar el mouse)
+function avisoViaje(lista){
+  function dm(f){ return f.slice(8,10)+'/'+f.slice(5,7); }
+  var l = lista.slice().sort(function(a,b){ return a.f < b.f ? -1 : a.f > b.f ? 1 : 0; });
+  var det = 'Este punto ya tiene viaje programado, se puede juntar: ' + l.map(function(v){ return dm(v.f)+' · '+(v.ch||'sin chofer')+' ('+v.n+(v.n===1?' solicitud':' solicitudes')+')'; }).join('; ');
+  return '<br><span class="badge b-viaje" title="'+esc(det)+'">🚚 Ya hay viaje: '+dm(l[0].f)+' · '+esc(String(l[0].ch||'sin chofer').split(' ')[0])+(l.length>1?' (+'+(l.length-1)+')':'')+'</span>';
+}
+
 function render(){
   var lista = ordenar(solicitudes.filter(pasaFiltros));
   var cuerpo = document.getElementById('cuerpo');
@@ -1193,7 +1208,7 @@ function render(){
   var html = '';
   lista.forEach(function(o){
     var esPend = o.estado === 'PENDIENTE';
-    var enCurso = esPend && puntosBloqueados[o.destino.toUpperCase()]; // solo informativo, ya no bloquea
+    var viajes = esPend ? viajesPunto[o.destino.toUpperCase()] : null; // solo informativo, no bloquea
     var checkable = esPend;
     var clases = [];
     if (seleccion[o.id]) clases.push('sel');
@@ -1242,7 +1257,7 @@ function render(){
       + '<td>'+o.origen+' '+flechaBase+'</td>'
       + '<td>'+o.tipo+'</td>'
       + '<td>'+cantPeso+'</td>'
-      + '<td class="destino-col">'+o.destino+(enCurso?' <span class="badge b-lock" title="Este punto ya tiene otro despacho en curso — puedes asignar igual, solo verifica con el equipo">⚠️ ya en curso</span>':'')+'</td>'
+      + '<td class="destino-col">'+o.destino+(viajes?avisoViaje(viajes):'')+'</td>'
       + '<td>'+o.distrito+'</td>'
       + '<td><span class="badge b-zona">'+o.zona+'</span></td>'
       + '<td>'+badgeEstado(o.estado)+(o.reprogramado==='SI'?' <span class="badge b-reprog" title="Esta solicitud fue reprogramada: cambió una fecha ya asignada">🔁 REPROGRAMADO</span>':'')+(o.motivo?'<br><span style="font-size:11px;color:#991B1B">'+o.motivo+'</span>':'')+(o.estado==='CANCELADO'?'<br><span style="font-size:11px;color:#6B7280">'+o.hcancelacion+(o.motivocancelacion?' · '+o.motivocancelacion:'')+'</span>':'')+'</td>'
